@@ -1,0 +1,16 @@
+workflows:
+  android-demo:
+    name: ZikirHalkasi Android demo
+    environment:
+      flutter: stable
+    scripts:
+      - name: Generate Android project
+        script: flutter create --platforms=android --org com.zikirhalkasi --project-name zikirhalkasi .
+      - name: Dependencies and analysis
+        script: |
+          flutter pub get
+          flutter analyze lib
+      - name: Build APK
+        script: flutter build apk --debug
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
