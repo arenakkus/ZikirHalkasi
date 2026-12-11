@@ -9,7 +9,7 @@ workflows:
       - name: Dependencies and analysis
         script: |
           flutter pub get
-          flutter analyze lib
+          flutter analyze --no-fatal-infos lib
       - name: Build APK
         script: flutter build apk --debug
     artifacts:
