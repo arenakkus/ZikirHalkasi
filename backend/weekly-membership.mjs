@@ -3,7 +3,6 @@ import {addBeneficiary} from './weekly-hatim-cycle.mjs';
 export function approveWeeklyMember(state,actor,uid,now){
  if(actor!==state.owner||typeof uid!=='string'||!uid)throw Error('Forbidden');
  if(state.memberIds.includes(uid))return state;
- if(state.memberIds.length>=20)throw Error('Group capacity');
  const week=addLateMember(state.week,uid,now,true);
  return {...state,week,memberIds:[...state.memberIds,uid],
  hatims:state.kind==='hatim'?addBeneficiary(state.hatims,uid):state.hatims,
