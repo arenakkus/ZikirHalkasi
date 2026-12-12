@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {validateMedia} from './media-policy.mjs';
+const settings={photosEnabled:true,videosEnabled:true,dailyLimit:5,photoMaxBytes:307200,videoMaxBytes:2097152,videoMaxSeconds:15};
+const photo={kind:'photo',bytes:307200};
+const video={kind:'video',bytes:2097152,durationSeconds:15};
+test('valid boundary files',()=>{assert.equal(validateMedia(settings,photo,4),true);assert.equal(validateMedia(settings,video,4),true);});
+test('reject oversize or long media',()=>{assert.equal(validateMedia(settings,{...photo,bytes:307201},0),false);assert.equal(validateMedia(settings,{...video,durationSeconds:16},0),false);assert.equal(validateMedia(settings,{...video,bytes:2097153},0),false);});
+test('shutdown and quota',()=>{assert.equal(validateMedia({...settings,photosEnabled:false},photo,0),false);assert.equal(validateMedia({...settings,videosEnabled:false},video,0),false);assert.equal(validateMedia(settings,photo,5),false);assert.equal(validateMedia({...settings,dailyLimit:0},video,0),false);});
+test('missing or invalid metadata',()=>{assert.equal(validateMedia(null,photo,0),false);assert.equal(validateMedia(settings,{...video,durationSeconds:NaN},0),false);assert.equal(validateMedia(settings,photo,-1),false);});
