@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class LegalUserPage extends StatefulWidget {
- const LegalUserPage({super.key});
+ const LegalUserPage({super.key,this.reviewOnly=false});
+ final bool reviewOnly;
  static const enabled=bool.fromEnvironment('ENABLE_LEGAL_USER');
  @override State<LegalUserPage> createState()=>_LegalUserPageState();
 }
@@ -37,7 +38,7 @@ class _LegalUserPageState extends State<LegalUserPage>{
  Future<void> load()async{
  if(busy)return;
  setState((){busy=true;message='';});
- try{final result=await call({'action':'status'});if(mounted)setState(()=>documents=result['documents'] as List);}
+ try{final result=await call({'action':'status'});if(mounted){final items=result['documents'] as List;setState(()=>documents=items);if(widget.reviewOnly&&items.isNotEmpty&&items.every((item)=>item['available']==true&&item['recorded']==true)){Navigator.of(context).pop();}}}
  catch(_){if(mounted)setState((){documents=[];message='Belgeler alınamadı.';});}
  finally{if(mounted)setState(()=>busy=false);}
  }
