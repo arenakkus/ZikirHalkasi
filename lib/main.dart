@@ -27,7 +27,7 @@ class _AppState extends State<App>{
  Widget home()=>Column(children:[Container(width:double.infinity,padding:const EdgeInsets.all(24),margin:const EdgeInsets.only(bottom:12),decoration:BoxDecoration(color:const Color(0xff205b48),borderRadius:BorderRadius.circular(22),border:Border.all(color:const Color(0xffd8be80))),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('GÜNÜN AYETİ',style:TextStyle(color:Color(0xffe8d6a6),fontWeight:FontWeight.bold)),SizedBox(height:12),Text('Kalpler ancak Allah’ı anmakla huzur bulur.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w600)),SizedBox(height:10),Text('Ra’d 13:28 — anlam aktarımı',style:TextStyle(color:Color(0xffe8d6a6)))])),GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),childAspectRatio:1.35,crossAxisSpacing:10,mainAxisSpacing:10,children:[
  tile('Zikir Halkaları','Birlikte Allah’ı analım',Icons.fingerprint,zikr),tile('Hatim Halkaları','Birlikte Kur’an okuyalım',Icons.menu_book,hatim),tile('Dua Talepleri','Birbirimize dua edelim',Icons.favorite_border,prayers),tile('Gruplarım','Manevi topluluklarım',Icons.groups,groupPage),tile('Dijital Tesbih','Kişisel zikir sayacım',Icons.touch_app,tesbih),tile('Dini Paylaşımlar','Gönül dostlarıyla paylaş',Icons.forum_outlined,social)]),const SizedBox(height:12),panel('Reklam alanı',const Center(child:Text('Reklam önizleme alanı')))]);
  Widget prayers()=>panel('Niyetler',Column(children:[const Text('Yalnızca kendi niyetinizi, kişisel bilgi vermeden ekleyin.'),...intentions.map((n)=>ListTile(leading:const Icon(Icons.favorite_border),title:Text(n.toString()))),action('Niyet ekle',()async{final n=await ask('Niyetiniz',hint:'Örn. hayırlı bir iş');if(n!=null&&n.isNotEmpty)update(()=>intentions.add(n));})]));
- Widget groupPage()=>panel('Halkalarım',Column(children:[...groups.map((g)=>ListTile(leading:Icon(g['private']?Icons.lock:Icons.groups),title:Text(g['name']),subtitle:Text(g['kind']=='hatim'?'Hatim • Haftalık':'Zikir • Haftalık'),trailing:const Icon(Icons.chevron_right),onTap:()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>WeeklyGroupPreview(name:g['name'] as String,hatim:g['kind']=='hatim',target:g['target'] as int? ??1000))))),action('Grup oluştur',group)]));
+ Widget groupPage()=>panel('Halkalarım',Column(children:[...groups.map((g)=>ListTile(leading:Icon(g['private']?Icons.lock:Icons.groups),title:Text(g['name']),subtitle:Text(g['kind']=='hatim'?'Hatim • Haftalık':'Zikir • Haftalık'),trailing:const Icon(Icons.chevron_right),onTap:()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>WeeklyGroupPreview(isPrivate:g['private']!=false,name:g['name'] as String,hatim:g['kind']=='hatim',target:g['target'] as int? ??1000))))),action('Grup oluştur',group)]));
  Widget tile(String title,String subtitle,IconData icon,Widget Function() page)=>Card(child:InkWell(borderRadius:BorderRadius.circular(18),onTap:()=>openPage(title,page),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.center,children:[Icon(icon,color:const Color(0xff328165),size:28),const SizedBox(height:5),Text(title,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:15)),Flexible(child:Text(subtitle,style:const TextStyle(fontSize:11)))]))));
  VoidCallback? pageRefresh;
  void openPage(String title,Widget Function() page){final previous=pageRefresh;nav.currentState!.push(MaterialPageRoute<void>(builder:(c)=>StatefulBuilder(builder:(c,refresh){pageRefresh=(){if(c.mounted)refresh((){});};return Scaffold(appBar:AppBar(title:Text(title)),body:ListView(padding:const EdgeInsets.all(12),children:[page()]));}))).whenComplete(()=>pageRefresh=previous);}
@@ -77,11 +77,167 @@ class _AppState extends State<App>{
  ])));
  String groupSearch='';
  String groupFilter='all';
- Widget discoverGroups()=>panel('Halkaları keşfet',Column(children:[
+ Future<void> enterWeeklyInvite() async {final code=await ask('Davet kodu');if(code==null||!mounted)return;final valid=RegExp(r'^[A-Za-z0-9_-]{32}
  const Text('Yerel önizleme: yalnızca bu cihazda oluşturulan açık halkalar gösterilir.'),
  TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Halka ara'),onChanged:(v)=>setState(()=>groupSearch=v)),
  Wrap(spacing:8,children:[for(final f in ['all','hatim','zikr']) ChoiceChip(label:Text(f=='all'?'Tümü':f=='hatim'?'Hatim':'Zikir'),selected:groupFilter==f,onSelected:(_)=>setState(()=>groupFilter=f))]),
- ...groups.where((g)=>g['private']==false&&(groupFilter=='all'||g['kind']==groupFilter)&&(g['name'] as String).toLowerCase().contains(groupSearch.toLowerCase())).map((g)=>ListTile(leading:const Icon(Icons.groups),title:Text(g['name']),subtitle:Text(g['kind']=='hatim'?'Hatim • Açık grup':'Zikir • Açık grup'),trailing:const Text('Üyesiniz'),onTap:()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>WeeklyGroupPreview(name:g['name'] as String,hatim:g['kind']=='hatim',target:g['target'] as int? ??1000))))),
+ ...groups.where((g)=>g['private']==false&&(groupFilter=='all'||g['kind']==groupFilter)&&(g['name'] as String).toLowerCase().contains(groupSearch.toLowerCase())).map((g)=>ListTile(leading:const Icon(Icons.groups),title:Text(g['name']),subtitle:Text(g['kind']=='hatim'?'Hatim • Açık grup':'Zikir • Açık grup'),trailing:const Text('Üyesiniz'),onTap:()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>WeeklyGroupPreview(isPrivate:g['private']!=false,name:g['name'] as String,hatim:g['kind']=='hatim',target:g['target'] as int? ??1000))))),
+ ]));
+ Widget social(){final feed=posts.whereType<Map>().where((p)=>p['story']!=true&&(!savedOnly||p['saved']==true)).toList()..sort((a,b){final pin=(b['pinned']==true?1:0)-(a['pinned']==true?1:0);return pin!=0?pin:(b['time'] as int).compareTo(a['time'] as int);});return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ panel('Durumlar',SizedBox(height:100,child:ListView(scrollDirection:Axis.horizontal,children:[InkWell(onTap:()=>compose(story:true),child:const SizedBox(width:80,child:Column(children:[CircleAvatar(radius:28,child:Icon(Icons.add)),Text('Durum ekle')])),),for(final p in posts.whereType<Map>().where(activeStory))Padding(padding:const EdgeInsets.all(5),child:InkWell(onTap:()=>viewStory(p),child:Column(children:[avatar(p['author']?.toString()??name,radius:28),Text(p['author']?.toString()??name)])))]))),
+ action('Yeni gönderi oluştur',()=>compose()),SwitchListTile(title:const Text('Kaydedilenler'),value:savedOnly,onChanged:(v)=>setState(()=>savedOnly=v)),const Text('Gönül akışı • yalnızca bu cihazda',style:TextStyle(fontSize:12)),if(feed.isEmpty)const Padding(padding:EdgeInsets.all(20),child:Text('Henüz gönderi yok.')), ...feed.map(postCard)]);}
+ static const privacyVersion='0.5-draft-2';
+ Widget privacyPage()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ panel('KVKK ve gizlilik • prototip',const Text('Bu ekran yayın öncesi taslaktır. Veri sorumlusu kimliği, iletişim adresi, hukuki sebepler, aktarım ve saklama süreleri kesinleşmeden gerçek üyelik açılmayacaktır. Bu sürümde profil, gönderi, görsel, niyet ve sayaçlar cihazda tutulur; uygulama sunucusuna gönderilmez. Gerçek ad, telefon ve konum istenmez. Dini inanç ve sağlık bilgileri özel nitelikli olabilir; kendinizin veya başkasının hassas bilgilerini paylaşmayın.')),
+ panel('Gizlilik politikası',const Text('Gerçek üyelik, reklam, analiz ve bulut aktarımı henüz etkin değildir. Galeri erişimi yalnızca seçtiğiniz görseller içindir. Cihaz verilerini aşağıdaki seçenekle temizleyebilirsiniz.')),
+ panel('Kullanım ve topluluk kuralları',const Text('Taciz, spam, izinsiz kişisel bilgi paylaşımı ve yanıltıcı içerik yasaktır. Başkalarının fotoğraflarını izinsiz paylaşmayın. Şikayetler bu prototipte yalnızca cihazda tutulur.')),
+ panel('Aydınlatma kaydı',Column(children:[Text(widget.prefs.getString('privacy_read')==privacyVersion?'Taslak okundu olarak işaretlendi.':'Henüz işaretlenmedi.'),action('Taslağı okudum',()async{await widget.prefs.setString('privacy_read',privacyVersion);await widget.prefs.setString('privacy_read_at',DateTime.now().toUtc().toIso8601String());if(mounted)update((){});}),const Text('Bu kayıt açık rıza veya gerçek üyelik onayı değildir.')])),
+ panel('Verilerim',Column(children:[action('Cihazdaki verileri sil',clearLocal),const Text('Bu işlem yerel gönderileri, görselleri, niyetleri, grupları ve sayaçları siler. Sunucu hesabı henüz yoktur.')]))
+ ]);
+ Future<void> clearLocal() async {final yes=await showDialog<bool>(context:nav.currentContext!,builder:(c)=>AlertDialog(title:const Text('Tüm yerel veriler silinsin mi?'),content:const Text('Bu işlem geri alınamaz.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Vazgeç')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Sil'))]));if(yes!=true||!mounted)return;await widget.prefs.remove('avatar_photo');await widget.prefs.remove('intro_version');await widget.prefs.remove('privacy_read');await widget.prefs.remove('privacy_read_at');if(!mounted)return;update((){avatarPhoto=null;introDone=false;readNotice=false;acceptRules=false;draftNick='';tab=0;name='Misafir';groups=[];intentions=[];posts=[];reports=[];parts=List.filled(30,0);selectedParts.clear();assigned=0;done=0;count=0;savedOnly=false;dark=false;});}
+ Widget avatar(String nick,{double radius=20}) {
+ final chars=nick.trim().runes.take(2).toList();
+ final initials=chars.isEmpty?'?':String.fromCharCodes(chars).toUpperCase();
+ final photo=avatarPhoto;
+ return CircleAvatar(radius:radius,backgroundColor:const Color(0xff205b48),foregroundColor:Colors.white,foregroundImage:photo!=null&&nick==name?MemoryImage(base64Decode(photo)):null,child:Text(initials));
+ }
+ Future<void> pickAvatar() async {
+ final file=await picker.pickImage(source:ImageSource.gallery,maxWidth:512,maxHeight:512,imageQuality:80);
+ if(file==null||!mounted)return;
+ final bytes=await file.readAsBytes();
+ if(!mounted)return;
+ final encoded=base64Encode(bytes);
+ await widget.prefs.setString('avatar_photo',encoded);
+ if(mounted)update(()=>avatarPhoto=encoded);
+ }
+ Future<void> removeAvatar() async {await widget.prefs.remove('avatar_photo');if(mounted)update(()=>avatarPhoto=null);}
+
+ Widget emailPreview()=>const EmailAccountPage();
+ Widget welcome()=>Scaffold(appBar:AppBar(title:const Text('ZikirHalkası')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
+ const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
+ const Text('Birlikte zikir, birlikte dua.',textAlign:TextAlign.center),
+ panel('Yerel deneme profili',Column(children:[
+ Text(firebaseReady?'Firebase altyapısı hazır. Gerçek üyelik henüz etkin değildir.':'Firebase yapılandırması bekleniyor. Yerel deneme kullanılabilir.'),
+ TextFormField(initialValue:draftNick.isEmpty?(name=='Misafir'?'':name):draftNick,maxLength:30,decoration:const InputDecoration(labelText:'Kullanıcı adı'),onChanged:(v)=>setState(()=>draftNick=v.trim())),
+ OutlinedButton(onPressed:()=>openPage('KVKK ve gizlilik',privacyPage),child:const Text('Aydınlatma ve gizlilik metinleri')),
+ CheckboxListTile(value:readNotice,onChanged:(v)=>setState(()=>readNotice=v??false),title:const Text('Yerel deneme aydınlatmasını okudum.')),
+ CheckboxListTile(value:acceptRules,onChanged:(v)=>setState(()=>acceptRules=v??false),title:const Text('Deneme kullanım ve topluluk kurallarını kabul ediyorum.')),
+ FilledButton(onPressed:readNotice&&acceptRules&&(draftNick.isNotEmpty||name!='Misafir')?finishIntro:null,child:const Text('Deneme profiliyle devam et')),
+ OutlinedButton(onPressed:()=>nav.currentState!.push(MaterialPageRoute<void>(builder:(c)=>emailPreview())),child:const Text('E-posta ile üyelik — önizleme')),
+ const OutlinedButton(onPressed:null,child:Text('Google ile giriş — henüz etkin değil'))
+ ]))
+ ])));
+ Future<void> finishIntro() async {
+ await widget.prefs.setString('intro_version',privacyVersion);
+ await widget.prefs.setString('privacy_read',privacyVersion);
+ await widget.prefs.setString('privacy_read_at',DateTime.now().toUtc().toIso8601String());
+ if(mounted)update((){if(draftNick.isNotEmpty)name=draftNick;introDone=true;});
+ }
+ Widget profile()=>panel('Profil',Column(children:[avatar(name,radius:42),Text(name),action('Profil fotoğrafı seç',pickAvatar),TextButton(onPressed:removeAvatar,child:const Text('Fotoğrafı kaldır')),action('Kullanıcı adını değiştir',()async{final n=await ask('Kullanıcı adı');if(n!=null&&n.isNotEmpty)update(()=>name=n);}),SwitchListTile(title:const Text('Karanlık mod'),value:dark,onChanged:(v)=>update(()=>dark=v)),action('KVKK ve gizlilik',()=>openPage('KVKK ve gizlilik',privacyPage)),action('Hesap yönetimi',()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>const EmailAccountPage()))),action('Dualarım',()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>const PrivatePrayerPage()))),action('Hatırlatmalar',()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>const ReminderSettingsPage()))),action('Dönüşümlü halka denemesi',()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>const RotatingEventPreview()))),const AdminMediaEntry(),const Text('Yerel deneme sürümü • Gerçek üyelik ve reklam yok.')]));
+ @override Widget build(BuildContext context)=>MaterialApp(navigatorKey:nav,debugShowCheckedModeBanner:false,title:'ZikirHalkası',theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:dark?const Color(0xff192c25):const Color(0xfff5f4ec),cardTheme:CardThemeData(color:dark?const Color(0xff263c32):Colors.white,elevation:0,margin:const EdgeInsets.symmetric(vertical:6),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:dark?const Color(0xff527e6c):const Color(0xffd8be80)))),appBarTheme:const AppBarTheme(backgroundColor:Color(0xff205b48),foregroundColor:Colors.white),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xff205b48),brightness:dark?Brightness.dark:Brightness.light)),home:Builder(builder:(context)=>!introDone?welcome():Scaffold(appBar:AppBar(title:const Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.nights_stay,color:Color(0xffe8d6a6)),SizedBox(width:8),Text('ZikirHalkası')]),centerTitle:true),body:ListView(padding:const EdgeInsets.all(12),children:[const Text('Birlikte zikir, birlikte dua.',textAlign:TextAlign.center),const SizedBox(height:10),[home,()=>Column(children:[discoverGroups(),social()]),createPage,friends,profile][tab]()]),bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const [NavigationDestination(icon:Icon(Icons.home_outlined),label:'Ana sayfa'),NavigationDestination(icon:Icon(Icons.explore_outlined),label:'Keşfet'),NavigationDestination(icon:Icon(Icons.add_circle_outline),label:'Oluştur'),NavigationDestination(icon:Icon(Icons.groups_outlined),label:'Arkadaşlar'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profil')]))));
+}
+
+class EmailAccountPage extends StatefulWidget {
+ const EmailAccountPage({super.key});
+ @override State<EmailAccountPage> createState()=>_EmailAccountPageState();
+}
+class _EmailAccountPageState extends State<EmailAccountPage> {
+ final email=TextEditingController(), password=TextEditingController();
+ final service=AuthService();
+ bool busy=false;
+ String message='';
+ bool get enabled=>firebaseReady && AuthService.enabled;
+ @override void dispose(){email.dispose();password.dispose();super.dispose();}
+ Future<void> perform(String action) async {
+   if(!enabled||busy)return;
+   if(['register','login','reset'].contains(action) && !email.text.trim().contains('@')){
+     setState(()=>message='Geçerli bir e-posta adresi girin.');return;
+   }
+   if(action=='register' && password.text.length<8){
+     setState(()=>message='En az 8 karakterli bir şifre seçin.');return;
+   }
+   setState((){busy=true;message='';});
+   try {
+     String result='';
+     if(action=='register'){await service.register(email.text,password.text);result='Doğrulama e-postası gönderildi.';}
+     else if(action=='login'){final user=await service.signIn(email.text,password.text);result=user.user?.emailVerified==true?'Giriş başarılı.':'E-posta adresinizi doğrulayın.';}
+     else if(action=='reset'){await service.resetPassword(email.text);result='Uygun hesap varsa sıfırlama e-postası gönderilir.';}
+     else if(action=='verify'){result=await service.refreshVerification()?'E-posta doğrulandı.':'Henüz doğrulanmadı.';}
+     else if(action=='resend'){await service.resendVerification();result='Doğrulama e-postası yeniden gönderildi.';}
+     else if(action=='logout'){await service.signOut();password.clear();result='Oturum kapatıldı.';}
+     else {final user=await service.signInWithGoogle();result=user==null?'Giriş iptal edildi.':'Google oturumu açıldı.';}
+     if(mounted)setState(()=>message=result);
+   } catch (_) {if(mounted)setState(()=>message='İşlem tamamlanamadı. Bilgilerinizi kontrol edip tekrar deneyin.');}
+   finally {if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+ appBar:AppBar(title:const Text('Üyelik')),
+ body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
+ const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
+ const SizedBox(height:16),
+ if(!enabled)const Text('Üyelik önizlemesi — gerçek hesap işlemleri kapalı.'),
+ TextField(controller:email,enabled:enabled&&!busy,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'E-posta adresi')),
+ TextField(controller:password,enabled:enabled&&!busy,obscureText:true,decoration:const InputDecoration(labelText:'Şifre')),
+ const SizedBox(height:16),
+ FilledButton(onPressed:enabled&&!busy?()=>perform('login'):null,child:const Text('Giriş yap')),
+ OutlinedButton(onPressed:enabled&&!busy?()=>perform('register'):null,child:const Text('Hesap oluştur')),
+ TextButton(onPressed:enabled&&!busy?()=>perform('reset'):null,child:const Text('Şifremi unuttum')),
+ OutlinedButton(onPressed:enabled&&!busy?()=>perform('google'):null,child:const Text('Google ile giriş')),
+ if(enabled) StreamBuilder(stream:service.changes,builder:(context,snapshot){
+ final user=service.currentUser;
+ if(user==null)return const SizedBox.shrink();
+ return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ const Divider(),
+ Text(user.emailVerified?'Oturum açık • doğrulanmış hesap':'E-posta doğrulaması bekleniyor'),
+ if(!user.emailVerified)...[
+ OutlinedButton(onPressed:busy?null:()=>perform('verify'),child:const Text('Doğrulamayı kontrol et')),
+ TextButton(onPressed:busy?null:()=>perform('resend'),child:const Text('Doğrulama e-postasını yeniden gönder')),
+ ],
+ OutlinedButton(onPressed:busy?null:()=>perform('logout'),child:const Text('Oturumu kapat')),
+ ]);
+ }),
+ if(busy)const LinearProgressIndicator(),
+ if(message.isNotEmpty)Text(message),
+ ])));
+}
+
+class AdminMediaEntry extends StatelessWidget {
+ const AdminMediaEntry({super.key});
+ @override Widget build(BuildContext context) {
+  if (!firebaseReady || !AuthService.enabled) return const SizedBox.shrink();
+  return StreamBuilder<User?>(
+   stream: FirebaseAuth.instance.idTokenChanges(),
+   builder: (context, snapshot) {
+    final user = snapshot.data;
+    if (user == null || !user.emailVerified) return const SizedBox.shrink();
+    return FutureBuilder<IdTokenResult>(
+     key: ValueKey(user.uid),
+     future: user.getIdTokenResult(),
+     builder: (context, token) {
+      if (token.connectionState != ConnectionState.done ||
+          token.data?.claims?['admin'] != true ||
+          token.data?.claims?['email_verified'] != true) {
+       return const SizedBox.shrink();
+      }
+      return ListTile(
+       leading: const Icon(Icons.admin_panel_settings_outlined),
+       title: const Text('Medya yönetimi'),
+       onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => const MediaAdminPage())),
+      );
+     },
+    );
+   },
+  );
+ }
+}
+).hasMatch(code.trim());await showDialog<void>(context:nav.currentContext!,builder:(c)=>AlertDialog(title:const Text('Gizli halkaya katıl'),content:Text(valid?'Davet kodu biçimi geçerli. Sunucu bağlantısı henüz etkin değil; üyelik oluşturulmadı.':'Davet kodu geçersiz biçimde.'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Tamam'))]));}
+ Widget discoverGroups()=>panel('Halkaları keşfet',Column(children:[
+ action('Davet koduyla katıl',enterWeeklyInvite),
+ const Text('Yerel önizleme: yalnızca bu cihazda oluşturulan açık halkalar gösterilir.'),
+ TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Halka ara'),onChanged:(v)=>setState(()=>groupSearch=v)),
+ Wrap(spacing:8,children:[for(final f in ['all','hatim','zikr']) ChoiceChip(label:Text(f=='all'?'Tümü':f=='hatim'?'Hatim':'Zikir'),selected:groupFilter==f,onSelected:(_)=>setState(()=>groupFilter=f))]),
+ ...groups.where((g)=>g['private']==false&&(groupFilter=='all'||g['kind']==groupFilter)&&(g['name'] as String).toLowerCase().contains(groupSearch.toLowerCase())).map((g)=>ListTile(leading:const Icon(Icons.groups),title:Text(g['name']),subtitle:Text(g['kind']=='hatim'?'Hatim • Açık grup':'Zikir • Açık grup'),trailing:const Text('Üyesiniz'),onTap:()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>WeeklyGroupPreview(isPrivate:g['private']!=false,name:g['name'] as String,hatim:g['kind']=='hatim',target:g['target'] as int? ??1000))))),
  ]));
  Widget social(){final feed=posts.whereType<Map>().where((p)=>p['story']!=true&&(!savedOnly||p['saved']==true)).toList()..sort((a,b){final pin=(b['pinned']==true?1:0)-(a['pinned']==true?1:0);return pin!=0?pin:(b['time'] as int).compareTo(a['time'] as int);});return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  panel('Durumlar',SizedBox(height:100,child:ListView(scrollDirection:Axis.horizontal,children:[InkWell(onTap:()=>compose(story:true),child:const SizedBox(width:80,child:Column(children:[CircleAvatar(radius:28,child:Icon(Icons.add)),Text('Durum ekle')])),),for(final p in posts.whereType<Map>().where(activeStory))Padding(padding:const EdgeInsets.all(5),child:InkWell(onTap:()=>viewStory(p),child:Column(children:[avatar(p['author']?.toString()??name,radius:28),Text(p['author']?.toString()??name)])))]))),
