@@ -8,7 +8,7 @@ export async function inviteScalableMember(db,groupId,actor,now=Date.now()){
  const ref=db.collection('weeklyInvitesV2').doc(hash(code));
  await db.runTransaction(async tx=>{
  const g=await tx.get(group);
- if(!g.exists||g.data().schemaVersion!==2||g.data().private!==true||g.data().owner!==actor)throw Error('Forbidden');
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().schemaVersion!==2||g.data().private!==true||g.data().owner!==actor)throw Error('Forbidden');
  tx.create(ref,{groupId,issuer:actor,expiresAt:now+86400000});
  });
  return {code};
@@ -23,7 +23,7 @@ export async function redeemScalableInvite(db,uid,code,now=Date.now()){
  const group=db.collection('weeklyGroupsV2').doc(v.groupId);
  const member=group.collection('members').doc(uid);
  const [g,m]=await Promise.all([tx.get(group),tx.get(member)]);
- if(!g.exists||g.data().schemaVersion!==2||g.data().private!==true||g.data().owner!==v.issuer||m.exists)throw Error('Unavailable');
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().schemaVersion!==2||g.data().private!==true||g.data().owner!==v.issuer||m.exists)throw Error('Unavailable');
  const s=g.data(),order=s.nextOrder;
  if(!Number.isSafeInteger(order)||order<1||order>=Number.MAX_SAFE_INTEGER)throw Error('Invalid order');
  tx.create(member,{uid,order,joinedAt:now,active:true});
