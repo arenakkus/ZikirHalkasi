@@ -11,6 +11,7 @@ test('partial zikr waits for prayer at closure',()=>{
 });
 test('surplus after early prayer survives renewal',()=>{
  const s=base();s.zikrSlots=[{id:'a',target:100000,total:100000,prayerRecorded:true},{id:'b',target:100000,total:15000,prayerRecorded:false}];
+ s.zikrPrayerWeek=s.week.startsAt;
  s.tasks=[{id:'t',amount:20,done:10,deadline:s.week.endsAt}];
  const r=planRollover(s,s.week.endsAt);
  assert.equal(r.status,'renewed');
@@ -21,4 +22,11 @@ test('surplus after early prayer survives renewal',()=>{
 test('completed cycle waits for owner',()=>{
  const s=base();s.zikrSlots=[{id:'a',target:100000,total:85000,prayerRecorded:true}];
  assert.equal(planRollover(s,s.week.endsAt).status,'awaitingOwner');
+});
+
+test('next week partial carry is eligible for closing prayer',()=>{
+ const s=base();
+ s.zikrPrayerWeek=s.week.startsAt-7*86400000;
+ s.zikrSlots=[{id:'a',target:100000,total:100000,prayerRecorded:true},{id:'b',target:100000,total:85000,prayerRecorded:false}];
+ assert.equal(planRollover(s,s.week.endsAt).status,'awaitingPrayer');
 });
