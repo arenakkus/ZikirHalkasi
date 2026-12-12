@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Private-by-default baseline. No client access until each feature
+    // has an explicit schema, authorization rules and emulator tests.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
