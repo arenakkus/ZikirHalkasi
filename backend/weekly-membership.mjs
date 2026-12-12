@@ -49,7 +49,19 @@ export async function transferWeeklyOwner(db,groupId,actor,nextOwner){
  if(!snap.exists)throw Error('Unavailable');
  const state=snap.data();
  if(state.owner!==actor||!state.memberIds.includes(nextOwner))throw Error('Forbidden');
- tx.update(ref,{owner:nextOwner});
- return {transferred:true};
+ tx.update(ref,{ownerOffer:{from:actor,to:nextOwner,expiresAt:Date.now()+86400000}});
+ return {offered:true};
+ });
+}
+export async function respondOwnerOffer(db,groupId,actor,accept){
+ if(![groupId,actor].every(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x))||typeof accept!=='boolean')throw Error('Invalid request');
+ const ref=db.collection('weeklyCycles').doc(groupId);
+ return db.runTransaction(async tx=>{
+ const snap=await tx.get(ref);
+ if(!snap.exists)throw Error('Unavailable');
+ const s=snap.data(),o=s.ownerOffer;
+ if(!o||o.to!==actor||o.from!==s.owner||o.expiresAt<=Date.now()||!s.memberIds.includes(actor))throw Error('Forbidden');
+ tx.update(ref,accept?{owner:actor,ownerOffer:null}:{ownerOffer:null});
+ return {accepted:accept};
  });
 }
