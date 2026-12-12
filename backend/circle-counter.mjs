@@ -15,6 +15,9 @@ export async function addZikr(db, circleId, uid, amount, operationId) {
   const accepted=Math.min(amount,target-total);
   const result={accepted,total:total+accepted,completed:total+accepted===target};
   tx.update(circle,{total:result.total,status:result.completed?'completed':'active'});
+  const contribution=m.data().contribution??0;
+  if(!Number.isSafeInteger(contribution)||contribution<0||contribution>total)throw Error('Invalid contribution');
+  tx.update(member,{contribution:contribution+accepted});
   tx.set(op,{result});
   return result;
  });
