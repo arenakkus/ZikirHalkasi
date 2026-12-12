@@ -40,3 +40,16 @@ export async function leaveWeeklyGroup(db,groupId,uid){
  return {left:true};
  });
 }
+
+export async function transferWeeklyOwner(db,groupId,actor,nextOwner){
+ if(![groupId,actor,nextOwner].every(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x))||actor===nextOwner)throw Error('Invalid request');
+ const ref=db.collection('weeklyCycles').doc(groupId);
+ return db.runTransaction(async tx=>{
+ const snap=await tx.get(ref);
+ if(!snap.exists)throw Error('Unavailable');
+ const state=snap.data();
+ if(state.owner!==actor||!state.memberIds.includes(nextOwner))throw Error('Forbidden');
+ tx.update(ref,{owner:nextOwner});
+ return {transferred:true};
+ });
+}
