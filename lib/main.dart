@@ -1,3 +1,4 @@
+import 'auth_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
@@ -97,20 +98,7 @@ class _AppState extends State<App>{
  }
  Future<void> removeAvatar() async {await widget.prefs.remove('avatar_photo');if(mounted)update(()=>avatarPhoto=null);}
 
- Widget emailPreview()=>Scaffold(appBar:AppBar(title:const Text('Üyelik')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
- const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
- panel('E-posta ile giriş',Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- const Text('Üyelik ekranı önizlemesi. Gerçek hesap işlemleri henüz açık değildir.'),
- const SizedBox(height:16),
- const TextField(enabled:false,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:'E-posta adresi',prefixIcon:Icon(Icons.email_outlined))),
- const TextField(enabled:false,obscureText:true,decoration:InputDecoration(labelText:'Şifre',prefixIcon:Icon(Icons.lock_outline))),
- const SizedBox(height:16),
- const FilledButton(onPressed:null,child:Text('Giriş yap')),
- const OutlinedButton(onPressed:null,child:Text('Hesap oluştur')),
- const TextButton(onPressed:null,child:Text('Şifremi unuttum')),
- OutlinedButton(onPressed:()=>openPage('KVKK ve gizlilik',privacyPage),child:const Text('Aydınlatma ve gizlilik metinleri'))
- ]))
- ])));
+ Widget emailPreview()=>const EmailAccountPage();
  Widget welcome()=>Scaffold(appBar:AppBar(title:const Text('ZikirHalkası')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
  const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
  const Text('Birlikte zikir, birlikte dua.',textAlign:TextAlign.center),
@@ -133,4 +121,52 @@ class _AppState extends State<App>{
  }
  Widget profile()=>panel('Profil',Column(children:[avatar(name,radius:42),Text(name),action('Profil fotoğrafı seç',pickAvatar),TextButton(onPressed:removeAvatar,child:const Text('Fotoğrafı kaldır')),action('Kullanıcı adını değiştir',()async{final n=await ask('Kullanıcı adı');if(n!=null&&n.isNotEmpty)update(()=>name=n);}),SwitchListTile(title:const Text('Karanlık mod'),value:dark,onChanged:(v)=>update(()=>dark=v)),action('KVKK ve gizlilik',()=>openPage('KVKK ve gizlilik',privacyPage)),const Text('Yerel deneme sürümü • Gerçek üyelik ve reklam yok.')]));
  @override Widget build(BuildContext context)=>MaterialApp(navigatorKey:nav,debugShowCheckedModeBanner:false,title:'ZikirHalkası',theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:dark?const Color(0xff192c25):const Color(0xfff5f4ec),cardTheme:CardThemeData(color:dark?const Color(0xff263c32):Colors.white,elevation:0,margin:const EdgeInsets.symmetric(vertical:6),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:dark?const Color(0xff527e6c):const Color(0xffd8be80)))),appBarTheme:const AppBarTheme(backgroundColor:Color(0xff205b48),foregroundColor:Colors.white),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xff205b48),brightness:dark?Brightness.dark:Brightness.light)),home:Builder(builder:(context)=>!introDone?welcome():Scaffold(appBar:AppBar(title:const Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.nights_stay,color:Color(0xffe8d6a6)),SizedBox(width:8),Text('ZikirHalkası')]),centerTitle:true),body:ListView(padding:const EdgeInsets.all(12),children:[const Text('Birlikte zikir, birlikte dua.',textAlign:TextAlign.center),const SizedBox(height:10),[home,social,createPage,friends,profile][tab]()]),bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const [NavigationDestination(icon:Icon(Icons.home_outlined),label:'Ana sayfa'),NavigationDestination(icon:Icon(Icons.explore_outlined),label:'Keşfet'),NavigationDestination(icon:Icon(Icons.add_circle_outline),label:'Oluştur'),NavigationDestination(icon:Icon(Icons.groups_outlined),label:'Arkadaşlar'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profil')]))));
+}
+
+class EmailAccountPage extends StatefulWidget {
+ const EmailAccountPage({super.key});
+ @override State<EmailAccountPage> createState()=>_EmailAccountPageState();
+}
+class _EmailAccountPageState extends State<EmailAccountPage> {
+ final email=TextEditingController(), password=TextEditingController();
+ final service=AuthService();
+ bool busy=false;
+ String message='';
+ bool get enabled=>firebaseReady && AuthService.enabled;
+ @override void dispose(){email.dispose();password.dispose();super.dispose();}
+ Future<void> perform(String action) async {
+   if(!enabled||busy)return;
+   if(action!='google' && !email.text.trim().contains('@')){
+     setState(()=>message='Geçerli bir e-posta adresi girin.');return;
+   }
+   if(action=='register' && password.text.length<8){
+     setState(()=>message='En az 8 karakterli bir şifre seçin.');return;
+   }
+   setState((){busy=true;message='';});
+   try {
+     String result='';
+     if(action=='register'){await service.register(email.text,password.text);result='Doğrulama e-postası gönderildi.';}
+     else if(action=='login'){final user=await service.signIn(email.text,password.text);result=user.user?.emailVerified==true?'Giriş başarılı.':'E-posta adresinizi doğrulayın.';}
+     else if(action=='reset'){await service.resetPassword(email.text);result='Uygun hesap varsa sıfırlama e-postası gönderilir.';}
+     else {final user=await service.signInWithGoogle();result=user==null?'Giriş iptal edildi.':'Google oturumu açıldı.';}
+     if(mounted)setState(()=>message=result);
+   } catch (_) {if(mounted)setState(()=>message='İşlem tamamlanamadı. Bilgilerinizi kontrol edip tekrar deneyin.');}
+   finally {if(mounted)setState(()=>busy=false);}
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+ appBar:AppBar(title:const Text('Üyelik')),
+ body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
+ const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
+ const SizedBox(height:16),
+ if(!enabled)const Text('Üyelik önizlemesi — gerçek hesap işlemleri kapalı.'),
+ TextField(controller:email,enabled:enabled&&!busy,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'E-posta adresi')),
+ TextField(controller:password,enabled:enabled&&!busy,obscureText:true,decoration:const InputDecoration(labelText:'Şifre')),
+ const SizedBox(height:16),
+ FilledButton(onPressed:enabled&&!busy?()=>perform('login'):null,child:const Text('Giriş yap')),
+ OutlinedButton(onPressed:enabled&&!busy?()=>perform('register'):null,child:const Text('Hesap oluştur')),
+ TextButton(onPressed:enabled&&!busy?()=>perform('reset'):null,child:const Text('Şifremi unuttum')),
+ OutlinedButton(onPressed:enabled&&!busy?()=>perform('google'):null,child:const Text('Google ile giriş')),
+ if(busy)const LinearProgressIndicator(),
+ if(message.isNotEmpty)Text(message),
+ ])));
 }
