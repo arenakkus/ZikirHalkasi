@@ -14,7 +14,12 @@ export function weeklyStore(db,{enabled=false}={}){
  const state=snap.data();
  if(actor!==state.owner&&!state.memberIds.includes(actor))throw Error('Forbidden');
  if(prior.exists)return {accepted:true};
- const next=applyWeekly(state,actor,command,Date.now());
+ const now=Date.now();
+ if(command.type==='claim'&&!(actor===state.owner&&command.exception===true)){
+ const memberships=await tx.get(db.collection('weeklyCycles').where('memberIds','array-contains',actor));
+ if(memberships.docs.some(d=>(d.data().tasks??[]).some(t=>t.uid===actor&&t.deadline<=now&&t.done<t.amount)))throw Error('Outstanding tasks');
+ }
+ const next=applyWeekly(state,actor,command,now);
  tx.set(ref,next);
  tx.create(op,{accepted:true});
  return {accepted:true};
