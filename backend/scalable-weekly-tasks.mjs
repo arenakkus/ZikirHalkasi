@@ -8,7 +8,7 @@ export async function claimScalableCuz(db,{groupId,uid,weekId,intentionId,cuz},n
  const task=intention.collection('cuz').doc(String(cuz));
  return db.runTransaction(async tx=>{
  const [g,m,w,p,i,t]=await Promise.all([tx.get(group),tx.get(group.collection('members').doc(uid)),tx.get(week),tx.get(week.collection('participants').doc(uid)),tx.get(intention),tx.get(task)]);
- if(!g.exists||g.data().kind!=='hatim'||!m.exists||!m.data().active||!w.exists||now<w.data().startsAt||now>=w.data().endsAt||!p.exists||p.data().response!=='accepted'||!i.exists||i.data().prayerRecorded)throw Error('Unavailable');
+ if(!g.exists||g.data().kind!=='hatim'||g.data().currentWeekId!==weekId||!m.exists||!m.data().active||!w.exists||now<w.data().startsAt||now>=w.data().endsAt||!p.exists||p.data().response!=='accepted'||!i.exists||i.data().prayerRecorded)throw Error('Unavailable');
  if(t.exists){if(t.data().uid===uid)return {claimed:true};throw Error('Already claimed');}
  tx.create(task,{uid,weekId,cuz,deadline:w.data().endsAt,done:false});
  return {claimed:true};
