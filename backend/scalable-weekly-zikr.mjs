@@ -19,3 +19,21 @@ export async function completeScalableZikr(db,{groupId,uid,taskId,operationId,am
  return {completed:true};
  });
 }
+
+export async function claimScalableZikr(db,{groupId,uid,weekId,taskId,amount},now=Date.now()){
+ if(![groupId,uid,weekId,taskId].every(valid)||!Number.isSafeInteger(amount)||amount<1||amount>1000000)throw Error('Invalid request');
+ const group=db.collection('weeklyGroupsV2').doc(groupId);
+ const week=group.collection('weeks').doc(weekId);
+ const task=group.collection('zikrTasks').doc(taskId);
+ return db.runTransaction(async tx=>{
+ const [g,m,w,p,t]=await Promise.all([tx.get(group),tx.get(group.collection('members').doc(uid)),tx.get(week),tx.get(week.collection('participants').doc(uid)),tx.get(task)]);
+ if(!g.exists||g.data().kind!=='zikr'||g.data().currentWeekId!==weekId||!m.exists||m.data().active!==true||!w.exists||now<w.data().startsAt||now>=w.data().endsAt||!p.exists||p.data().response!=='accepted')throw Error('Unavailable');
+ if(t.exists){
+ const old=t.data();
+ if(old.uid!==uid||old.weekId!==weekId||old.amount!==amount)throw Error('Operation conflict');
+ return {claimed:true};
+ }
+ tx.create(task,{uid,weekId,amount,done:0,deadline:w.data().endsAt});
+ return {claimed:true};
+ });
+}
