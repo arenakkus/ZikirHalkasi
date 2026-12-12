@@ -10,6 +10,20 @@ class AuthService {
   }
 
   Stream<User?> get changes => _auth.authStateChanges();
+  User? get currentUser => _auth.currentUser;
+
+  Future<void> deleteEmptyAccount() async {
+    final auth = _auth;
+    final user = auth.currentUser;
+    if (user == null) throw StateError('Oturum açılmamış.');
+    // Only for isolated authentication tests, not production accounts.
+    // Production deletion must also remove associated server data.
+    const testDeletion = bool.fromEnvironment('ENABLE_TEST_ACCOUNT_DELETION');
+    if (!testDeletion) throw StateError('Hesap silme altyapısı henüz tamamlanmadı.');
+    await user.delete();
+    await _google.signOut();
+  }
+
 
   Future<UserCredential> register(String email, String password) async {
     final result = await _auth.createUserWithEmailAndPassword(
@@ -26,7 +40,9 @@ class AuthService {
 
   Future<bool> refreshVerification() async {
     await _auth.currentUser?.reload();
-    return _auth.currentUser?.emailVerified ?? false;
+    final user = _auth.currentUser;
+    if (user != null) await user.getIdToken(true);
+    return user?.emailVerified ?? false;
   }
 
   Future<void> resendVerification() async {
