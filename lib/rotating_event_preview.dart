@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'intention_picker.dart';
+import 'event_restart_vote.dart';
 class RotatingEventPreview extends StatefulWidget {
  const RotatingEventPreview({super.key});
  @override State<RotatingEventPreview> createState()=>_RotatingEventPreviewState();
@@ -7,6 +8,9 @@ class RotatingEventPreview extends StatefulWidget {
 class _RotatingEventPreviewState extends State<RotatingEventPreview>{
  int size=2,round=0,total=0;
  bool hatim=false,started=false;
+ final Set<int> completedCuz={};
+ bool? vote;
+ void increment(){total++;if(total==target){round++;total=0;completedCuz.clear();}}
  String intention='Genel niyet';
  int get target=>hatim?30:100;
  int get rounds=>(6/size).ceil();
@@ -24,9 +28,10 @@ class _RotatingEventPreviewState extends State<RotatingEventPreview>{
  if(round<rounds)...[
  LinearProgressIndicator(value:total/target),
  Text('$total / $target'),
- FilledButton(onPressed:()=>setState((){total++;if(total==target){round++;total=0;}}),child:Text(hatim?'Örnek cüz tamamla':'Örnek zikir ekle')),
+ if(hatim)Wrap(spacing:8,runSpacing:8,children:List.generate(30,(i)=>FilterChip(label:Text('${i+1}. cüz'),selected:completedCuz.contains(i),onSelected:completedCuz.contains(i)?null:(_)=>setState((){completedCuz.add(i);increment();})))) else FilledButton(onPressed:()=>setState(increment),child:const Text('Örnek zikir ekle')),
  ],
- OutlinedButton(onPressed:()=>setState((){started=false;round=0;total=0;}),child:const Text('Denemeyi sıfırla')),
+ if(round>=rounds)EventRestartVote(total:6,approved:vote==true?1:0,myVote:vote,onVote:(v)async{setState(()=>vote=v);}),
+ OutlinedButton(onPressed:()=>setState((){started=false;round=0;total=0;completedCuz.clear();vote=null;}),child:const Text('Denemeyi sıfırla')),
  ],
  ]));
 }
