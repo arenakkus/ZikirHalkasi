@@ -1,3 +1,4 @@
+import 'account_local_cleanup.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -50,10 +51,20 @@ class _PrivacyRequestsPageState extends State<PrivacyRequestsPage>{
  catch(_){if(mounted)setState(()=>message='Talep doğrulanamadı. Hesap silme için yeniden giriş gerekebilir.');}
  finally{if(mounted)setState(()=>busy=false);}
  }
+ Future<void> clearLocalAvatar() async {
+ if(busy||uid==null||FirebaseAuth.instance.currentUser?.uid!=uid)return;
+ final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Yerel profil fotoğrafını kaldır'),content:const Text('Yalnızca bu hesabın bu cihazda saklanan profil fotoğrafı kaldırılır. Galerinizdeki orijinal fotoğraf silinmez.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Vazgeç')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Kaldır'))]));
+ if(confirmed!=true||!mounted||busy||FirebaseAuth.instance.currentUser?.uid!=uid)return;
+ setState(()=>busy=true);
+ try{await AccountLocalCleanup.removeAccountData(uid!);if(mounted)setState(()=>message='Yerel profil fotoğrafı kaldırıldı.');}
+ catch(_){if(mounted)setState(()=>message='Yerel profil fotoğrafı kaldırılamadı.');}
+ finally{if(mounted)setState(()=>busy=false);}
+ }
  String label(String? s)=>switch(s){'pending'=>'Talep alındı','processing'=>'İşleniyor','completed'=>'Tamamlandı','none'=>'Talep yok',_=>'Durum doğrulanmadı'};
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Kişisel veri yönetimi')),body:ListView(padding:const EdgeInsets.all(16),children:[
  if(!PrivacyRequestsPage.enabled)const Text('Talep sistemi henüz etkin değil.'),
  for(final entry in kinds.entries)ListTile(title:Text(entry.value),subtitle:Text(label(statuses[entry.key])),onTap:busy||!PrivacyRequestsPage.enabled||['pending','processing'].contains(statuses[entry.key])?null:()=>submit(entry.key)),
+ if(uid!=null)ListTile(title:const Text('Bu cihazdaki hesap fotoğrafını kaldır'),onTap:busy?null:clearLocalAvatar),
  if(busy)const LinearProgressIndicator(),
  Text(message),
  TextButton(onPressed:busy||!PrivacyRequestsPage.enabled?null:refresh,child:const Text('Durumu yenile'))
