@@ -18,7 +18,8 @@ class WeeklyActions {
     final id = _pending.putIfAbsent(key, _id);
     await _api.submit(groupId, id, command);
     _pending.remove(key);
-    await refresh();
+    // A failed refresh must not turn a committed contribution into a retry.
+    try { await refresh(); } catch (_) {}
   }
   Future<void> respond(bool accept) =>
       _send({'type': 'respond', 'accept': accept});
@@ -35,6 +36,10 @@ class WeeklyActions {
   }
   Future<void> complete(String id, int amount) =>
       _send({'type': 'complete', 'id': id, 'amount': amount});
+  Future<void> assignCuz(String uid, String hatimId, int cuz) =>
+      _send({'type':'claim','exception':true,'task':{
+        'uid':uid,'id':'cuz_${hatimId}_$cuz','kind':'hatim',
+        'hatimId':hatimId,'cuz':cuz,'amount':1}});
   Future<void> prayer(String id) =>
       _send({'type': 'prayer', 'id': id});
   Future<void> zikrPrayer(String id) =>
