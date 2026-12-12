@@ -6,7 +6,7 @@ export async function recordScalablePrayer(db,{groupId,actor,intentionId},now=Da
  const intention=group.collection('intentions').doc(intentionId);
  return db.runTransaction(async tx=>{
  const [g,i]=await Promise.all([tx.get(group),tx.get(intention)]);
- if(!g.exists||g.data().schemaVersion!==2||g.data().owner!==actor||!i.exists)throw Error('Forbidden');
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().schemaVersion!==2||g.data().owner!==actor||!i.exists)throw Error('Forbidden');
  const s=g.data(),slot=i.data();
  if(slot.prayerRecorded)return {recorded:true,amount:slot.prayerAmount};
  const w=await tx.get(group.collection('weeks').doc(s.currentWeekId));
