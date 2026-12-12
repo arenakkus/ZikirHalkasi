@@ -6,9 +6,23 @@ class WeeklyApi {
   static const enabled = bool.fromEnvironment('ENABLE_WEEKLY_API');
   static const endpoint = String.fromEnvironment('WEEKLY_API_URL');
 
+  static const v2Enabled = bool.fromEnvironment('ENABLE_WEEKLY_V2');
+  static const v2Endpoint = String.fromEnvironment('WEEKLY_V2_API_URL');
+
+  Future<Map<String, dynamic>> submitV2(String groupId, String operationId,
+      Map<String, dynamic> command) async {
+    if (!v2Enabled) throw StateError('V2 bağlantısı kapalı.');
+    return _submit(v2Endpoint, groupId, operationId, command);
+  }
+
   Future<Map<String, dynamic>> submit(String groupId, String operationId,
       Map<String, dynamic> command) async {
-    final uri = Uri.tryParse(endpoint);
+    return _submit(endpoint, groupId, operationId, command);
+  }
+
+  Future<Map<String, dynamic>> _submit(String address, String groupId,
+      String operationId, Map<String, dynamic> command) async {
+    final uri = Uri.tryParse(address);
     final user = FirebaseAuth.instance.currentUser;
     if (!enabled || uri == null || uri.scheme != 'https' ||
         uri.host.isEmpty || uri.userInfo.isNotEmpty ||
