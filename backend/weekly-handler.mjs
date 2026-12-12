@@ -17,6 +17,16 @@ export function weeklyHandler({db,auth,eligible,enabled=false}){
  try{user=await auth.verifyIdToken(token[1],true);}catch{return res.status(401).json({error:'Unauthorized'});}
  if(!user.email_verified||typeof eligible!=='function'||!await eligible(user.uid))return res.status(403).json({error:'Forbidden'});
  const b=req.body;
+ if(b?.command?.type==='myTasks'){
+ try{
+ const after=b.command.after??null;
+ if(after!==null&&(typeof after!=='string'||!/^[A-Za-z0-9_-]{1,1000}$/.test(after)))throw Error('Invalid cursor');
+ let q=db.collection('weeklyPersonalTasks').doc(user.uid).collection('tasks').orderBy('__name__');
+ if(after!==null)q=q.startAfter(after);
+ const page=await q.limit(30).get();
+ return res.status(200).json({tasks:page.docs.map(d=>{const t=d.data();return {groupId:t.groupId,taskId:t.taskId,kind:t.kind,deadline:t.deadline,done:t.done,target:t.target};}),next:page.size===30?page.docs[29].id:null});
+ }catch{return res.status(400).json({error:'Request rejected'});}
+ }
  if(b?.command?.type==='respondOwnerOffer'){
  try{return res.status(200).json(await respondOwnerOffer(db,b.groupId,user.uid,b.command.accept));}catch{return res.status(400).json({error:'Request rejected'});}
  }
