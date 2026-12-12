@@ -27,6 +27,8 @@ jobs:
             flutter create --platforms=android --org com.zikirhalkasi --project-name zikirhalkasi .
           fi
       - run: flutter pub get
+      - name: Check Dart compilation diagnostics
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Build Android APK
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
