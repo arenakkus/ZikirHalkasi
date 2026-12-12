@@ -1,3 +1,4 @@
+import {scalableDirectory,scalableMyTasks} from './scalable-weekly-views.mjs';
 import {createScalableGroup} from './scalable-weekly-create.mjs';
 import {joinScalablePublic} from './scalable-weekly-members.mjs';
 import {inviteScalableMember,redeemScalableInvite} from './scalable-weekly-invitations.mjs';
@@ -20,6 +21,8 @@ export function scalableWeeklyHandler({db,auth,eligible,enabled=false}){
  const uid=user.uid;
  let result;
  switch(c.type){
+ case 'directory':result=await scalableDirectory(db,c.after);break;
+ case 'myTasks':result=await scalableMyTasks(db,uid,c.after);break;
  case 'createGroup':result=await createScalableGroup(db,uid,c);break;
  case 'joinPublic':result=await joinScalablePublic(db,groupId,uid);break;
  case 'joinInvite':result=await redeemScalableInvite(db,uid,c.code);break;
