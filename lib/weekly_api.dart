@@ -1,0 +1,37 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
+
+class WeeklyApi {
+  static const enabled = bool.fromEnvironment('ENABLE_WEEKLY_API');
+  static const endpoint = String.fromEnvironment('WEEKLY_API_URL');
+
+  Future<void> submit(String groupId, String operationId,
+      Map<String, dynamic> command) async {
+    final uri = Uri.tryParse(endpoint);
+    final user = FirebaseAuth.instance.currentUser;
+    if (!enabled || uri == null || uri.scheme != 'https' ||
+        uri.host.isEmpty || uri.userInfo.isNotEmpty ||
+        user == null || !user.emailVerified) {
+      throw StateError('Haftalık bağlantı kullanılamıyor.');
+    }
+    final token = await user.getIdToken();
+    if (token == null) throw StateError('Oturum doğrulanamadı.');
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final request = await client.postUrl(uri).timeout(const Duration(seconds: 15));
+      request.followRedirects = false;
+      request.headers.contentType = ContentType.json;
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      request.write(jsonEncode({'groupId': groupId,
+        'operationId': operationId, 'command': command}));
+      final response = await request.close().timeout(const Duration(seconds: 20));
+      await response.drain<void>().timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) {
+        throw StateError('İşlem kabul edilmedi.');
+      }
+    } finally {
+      client.close(force: true);
+    }
+  }
+}
