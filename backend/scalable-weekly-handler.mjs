@@ -1,3 +1,4 @@
+import {leaveV2,offerV2,respondOfferV2} from './scalable-weekly-management.mjs';
 import {scalableDirectory,scalableMyTasks,scalableMyGroups,scalableGroupView} from './scalable-weekly-views.mjs';
 import {createScalableGroup} from './scalable-weekly-create.mjs';
 import {joinScalablePublic} from './scalable-weekly-members.mjs';
@@ -21,6 +22,9 @@ export function scalableWeeklyHandler({db,auth,eligible,enabled=false}){
  const uid=user.uid;
  let result;
  switch(c.type){
+ case 'leaveGroup':result=await leaveV2(db,groupId,uid);break;
+ case 'transferOwner':result=await offerV2(db,groupId,uid,c.nextOwner);break;
+ case 'respondOwnerOffer':result=await respondOfferV2(db,groupId,uid,c.accept);break;
  case 'myGroups':result=await scalableMyGroups(db,uid,c.after??null);break;
  case 'read':result=await scalableGroupView(db,groupId,uid);break;
  case 'adminRead':result=await scalableGroupView(db,groupId,uid,true);break;
