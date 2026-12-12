@@ -11,8 +11,9 @@ export function weeklyMemberView(state,uid){
  }));
  const slots=state.zikrSlots??[];
  const current=slots.find(s=>!s.prayerRecorded);
- const turn=slots.findIndex(s=>s.id===uid&&!s.prayerRecorded);
- return {response:member?.response??'pending',deadline:state.week.endsAt,tasks,hatims,
- myTurn:turn<0?'—':String(slots.slice(0,turn).filter(s=>!s.prayerRecorded).length+1),
+ const queue=(state.kind==='hatim'?state.hatims??[]:slots).filter(s=>!s.prayerRecorded);
+ const turn=queue.findIndex(s=>s.id===uid);
+ return {response:member?.response??'pending',deadline:state.week.endsAt,tasks,hatims,startsAt:state.week.startsAt,
+ myTurn:turn<0?'—':String(turn+1),
  zikrAvailable:current?Math.max(0,current.target-current.total):0};
 }
