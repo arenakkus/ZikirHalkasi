@@ -1,3 +1,4 @@
+import {leaveWeeklyGroup} from './weekly-membership.mjs';
 import {createWeeklyGroup} from './weekly-group-create.mjs';
 import {joinPublicWeekly,requestWeeklyMembership,inviteWeekly} from './weekly-invitations.mjs';
 import {publicWeeklyDirectory} from './weekly-directory.mjs';
@@ -16,6 +17,9 @@ export function weeklyHandler({db,auth,eligible,enabled=false}){
  try{user=await auth.verifyIdToken(token[1],true);}catch{return res.status(401).json({error:'Unauthorized'});}
  if(!user.email_verified||typeof eligible!=='function'||!await eligible(user.uid))return res.status(403).json({error:'Forbidden'});
  const b=req.body;
+ if(b?.command?.type==='leaveGroup'){
+ try{return res.status(200).json(await leaveWeeklyGroup(db,b.groupId,user.uid));}catch{return res.status(400).json({error:'Request rejected'});}
+ }
  if(b?.command?.type==='myGroups'){
  try{
  const after=b.command.after??null;
