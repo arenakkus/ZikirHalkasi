@@ -1,3 +1,5 @@
+import 'media_admin_page.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'auth_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'dart:convert';
@@ -119,7 +121,7 @@ class _AppState extends State<App>{
  await widget.prefs.setString('privacy_read_at',DateTime.now().toUtc().toIso8601String());
  if(mounted)update((){if(draftNick.isNotEmpty)name=draftNick;introDone=true;});
  }
- Widget profile()=>panel('Profil',Column(children:[avatar(name,radius:42),Text(name),action('Profil fotoğrafı seç',pickAvatar),TextButton(onPressed:removeAvatar,child:const Text('Fotoğrafı kaldır')),action('Kullanıcı adını değiştir',()async{final n=await ask('Kullanıcı adı');if(n!=null&&n.isNotEmpty)update(()=>name=n);}),SwitchListTile(title:const Text('Karanlık mod'),value:dark,onChanged:(v)=>update(()=>dark=v)),action('KVKK ve gizlilik',()=>openPage('KVKK ve gizlilik',privacyPage)),const Text('Yerel deneme sürümü • Gerçek üyelik ve reklam yok.')]));
+ Widget profile()=>panel('Profil',Column(children:[avatar(name,radius:42),Text(name),action('Profil fotoğrafı seç',pickAvatar),TextButton(onPressed:removeAvatar,child:const Text('Fotoğrafı kaldır')),action('Kullanıcı adını değiştir',()async{final n=await ask('Kullanıcı adı');if(n!=null&&n.isNotEmpty)update(()=>name=n);}),SwitchListTile(title:const Text('Karanlık mod'),value:dark,onChanged:(v)=>update(()=>dark=v)),action('KVKK ve gizlilik',()=>openPage('KVKK ve gizlilik',privacyPage)),action('Hesap yönetimi',()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>const EmailAccountPage()))),const AdminMediaEntry(),const Text('Yerel deneme sürümü • Gerçek üyelik ve reklam yok.')]));
  @override Widget build(BuildContext context)=>MaterialApp(navigatorKey:nav,debugShowCheckedModeBanner:false,title:'ZikirHalkası',theme:ThemeData(useMaterial3:true,scaffoldBackgroundColor:dark?const Color(0xff192c25):const Color(0xfff5f4ec),cardTheme:CardThemeData(color:dark?const Color(0xff263c32):Colors.white,elevation:0,margin:const EdgeInsets.symmetric(vertical:6),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18),side:BorderSide(color:dark?const Color(0xff527e6c):const Color(0xffd8be80)))),appBarTheme:const AppBarTheme(backgroundColor:Color(0xff205b48),foregroundColor:Colors.white),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xff205b48),brightness:dark?Brightness.dark:Brightness.light)),home:Builder(builder:(context)=>!introDone?welcome():Scaffold(appBar:AppBar(title:const Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.nights_stay,color:Color(0xffe8d6a6)),SizedBox(width:8),Text('ZikirHalkası')]),centerTitle:true),body:ListView(padding:const EdgeInsets.all(12),children:[const Text('Birlikte zikir, birlikte dua.',textAlign:TextAlign.center),const SizedBox(height:10),[home,social,createPage,friends,profile][tab]()]),bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const [NavigationDestination(icon:Icon(Icons.home_outlined),label:'Ana sayfa'),NavigationDestination(icon:Icon(Icons.explore_outlined),label:'Keşfet'),NavigationDestination(icon:Icon(Icons.add_circle_outline),label:'Oluştur'),NavigationDestination(icon:Icon(Icons.groups_outlined),label:'Arkadaşlar'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Profil')]))));
 }
 
@@ -185,4 +187,35 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
  if(busy)const LinearProgressIndicator(),
  if(message.isNotEmpty)Text(message),
  ])));
+}
+
+class AdminMediaEntry extends StatelessWidget {
+ const AdminMediaEntry({super.key});
+ @override Widget build(BuildContext context) {
+  if (!firebaseReady || !AuthService.enabled) return const SizedBox.shrink();
+  return StreamBuilder<User?>(
+   stream: FirebaseAuth.instance.idTokenChanges(),
+   builder: (context, snapshot) {
+    final user = snapshot.data;
+    if (user == null || !user.emailVerified) return const SizedBox.shrink();
+    return FutureBuilder<IdTokenResult>(
+     key: ValueKey(user.uid),
+     future: user.getIdTokenResult(),
+     builder: (context, token) {
+      if (token.connectionState != ConnectionState.done ||
+          token.data?.claims?['admin'] != true ||
+          token.data?.claims?['email_verified'] != true) {
+       return const SizedBox.shrink();
+      }
+      return ListTile(
+       leading: const Icon(Icons.admin_panel_settings_outlined),
+       title: const Text('Medya yönetimi'),
+       onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => const MediaAdminPage())),
+      );
+     },
+    );
+   },
+  );
+ }
 }
