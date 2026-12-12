@@ -1,3 +1,4 @@
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 /// Account operations remain disabled until the privacy and safety review.
@@ -32,5 +33,24 @@ class AuthService {
     await _auth.currentUser?.sendEmailVerification();
   }
 
-  Future<void> signOut() => _auth.signOut();
+  final GoogleSignIn _google = GoogleSignIn(
+    serverClientId: '372231255460-e8k0090mbq5lf2ulm0i07sj1g5peen9b.apps.googleusercontent.com',
+  );
+
+  Future<UserCredential?> signInWithGoogle() async {
+    final auth = _auth;
+    final account = await _google.signIn();
+    if (account == null) return null;
+    final tokens = await account.authentication;
+    if (tokens.idToken == null) {
+      throw StateError('Google kimlik doğrulaması tamamlanamadı.');
+    }
+    return auth.signInWithCredential(GoogleAuthProvider.credential(
+      idToken: tokens.idToken, accessToken: tokens.accessToken));
+  }
+
+  Future<void> signOut() async {
+    await _auth.signOut();
+    await _google.signOut();
+  }
 }
