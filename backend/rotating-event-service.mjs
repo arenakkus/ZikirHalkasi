@@ -1,3 +1,4 @@
+import {updateHatimRound} from './rotating-hatim.mjs';
 import {advanceRound,consentRestart} from './circle-rounds.mjs';
 // Test-only backend; identity must be verified before invocation.
 export async function updateEvent(db,id,uid,command){
@@ -11,13 +12,18 @@ export async function updateEvent(db,id,uid,command){
  if(o.exists)return o.data().result;
  const state=e.data().state;
  let next;
+ let extra={};
  if(command.type==='progress'){
  if(e.data().kind!=='zikr'||command.round!==state.current||!Number.isSafeInteger(command.amount)||command.amount<1||command.amount>1000)throw Error('Invalid progress');
  next=advanceRound(state,command.amount);
+ }else if(command.type==='hatim'){
+ if(e.data().kind!=='hatim')throw Error('Invalid event kind');
+ const updated=updateHatimRound(state,e.data().cuz,uid,command.round,command.number,command.action);
+ next=updated.state;extra={cuz:updated.cuz};
  }else if(command.type==='consent'){next=consentRestart(state,uid,command.agree);}
  else throw Error('Invalid command');
  const result={current:next.current,finished:next.finished,restartApproved:next.restartApproved===true};
- tx.update(ref,{state:next});
+ tx.update(ref,{state:next,...extra});
  tx.create(op,{result});
  return result;
  });
