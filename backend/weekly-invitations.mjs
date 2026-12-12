@@ -9,7 +9,7 @@ export async function inviteWeekly(db,groupId,actor,now=Date.now()){
  const invite=db.collection('weeklyInvitations').doc(hash(code));
  await db.runTransaction(async tx=>{
  const g=await tx.get(group);
- if(!g.exists||g.data().owner!==actor||g.data().private!==true||g.data().memberIds.length>=20)throw Error('Forbidden');
+ if(!g.exists||g.data().owner!==actor||g.data().private!==true)throw Error('Forbidden');
  tx.create(invite,{groupId,expiresAt:now+86400000});
  });
  return {code};
@@ -22,7 +22,7 @@ export async function requestWeeklyMembership(db,uid,code,now=Date.now()){
  if(!i.exists||i.data().expiresAt<=now)throw Error('Invalid invitation');
  const group=db.collection('weeklyCycles').doc(i.data().groupId);
  const g=await tx.get(group);
- if(!g.exists||g.data().memberIds.includes(uid)||g.data().memberIds.length>=20||g.data().private!==true)throw Error('Unavailable');
+ if(!g.exists||g.data().memberIds.includes(uid)||g.data().private!==true)throw Error('Unavailable');
  tx.set(group,approveWeeklyMember(g.data(),g.data().owner,uid,now));
  tx.delete(invite);
  return {joined:true,groupId:group.id};
