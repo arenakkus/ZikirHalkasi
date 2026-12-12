@@ -22,6 +22,13 @@ class _WeeklyMemberPageState extends State<WeeklyMemberPage>{
  if(mounted)setState(()=>data=next);
  await next;
  }
+ bool busy=false;
+ Future<void> perform(Future<void> Function() action) async {
+ if(busy)return;
+ setState(()=>busy=true);
+ try{await action();}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('İşlem tamamlanamadı.')));}
+ finally{if(mounted)setState(()=>busy=false);}
+ }
  @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(
  future:data,builder:(context,s){
  if(s.hasError)return Scaffold(appBar:AppBar(title:const Text('Haftalık görevler')),body:Center(child:OutlinedButton(onPressed:(){refresh().catchError((Object _){});},child:const Text('Tekrar dene'))));
@@ -36,7 +43,17 @@ class _WeeklyMemberPageState extends State<WeeklyMemberPage>{
  for(final accept in [true,false]) OutlinedButton(onPressed:() async {
  try{await actions.respondV2(weekId,accept);}catch(_){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content:Text('İşlem tamamlanamadı.')));}
  },child:Text(accept?'Katılıyorum':'Katılmıyorum')),
- const Text('Görev ayrıntıları henüz bağlanmadı.')
+ for(final slot in (d['intentions'] as List)) ...[
+ const Divider(),
+ Text('Niyet ${slot['order']}'),
+ if(d['kind']=='hatim') ...[
+ Text('${slot['completedCount']} / 30 cüz tamamlandı'),
+ Wrap(spacing:4,children:[for(final n in (slot['available'] as List)) OutlinedButton(
+ onPressed:d['response']!='accepted'?null:()=>perform(()=>actions.claimCuzV2(weekId,slot['id'] as String,n as int)),
+ child:Text('$n'))]),
+ for(final n in (slot['mine'] as List)) OutlinedButton(onPressed:()=>perform(()=>actions.completeCuzV2(slot['id'] as String,n as int)),child:Text('$n. cüzü tamamladım'))
+ ] else Text('${slot['total']} / ${slot['target']} zikir')
+ ]
  ]));
  }
  return WeeklyMemberPanel(response:d['response'] as String,myTurn:d['myTurn'] as String,
