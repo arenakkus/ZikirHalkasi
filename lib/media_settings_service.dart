@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'auth_service.dart';
@@ -38,7 +40,13 @@ class MediaSettingsService {
         dailyLimit < 0 || dailyLimit > 20) {
       throw ArgumentError('Medya limitleri geçersiz.');
     }
-    await _ref.set({
+    final endpoint = Uri.tryParse(const String.fromEnvironment('MEDIA_ADMIN_URL'));
+    if (endpoint == null || endpoint.scheme != 'https' || endpoint.host.isEmpty) {
+      throw StateError('Yönetim sunucusu henüz yapılandırılmadı.');
+    }
+    final token = await FirebaseAuth.instance.currentUser?.getIdToken(true);
+    if (token == null) throw StateError('Oturum gerekli.');
+    final payload = {
       'photosEnabled': photosEnabled,
       'videosEnabled': videosEnabled,
       'downloadsEnabled': downloadsEnabled,
@@ -46,8 +54,18 @@ class MediaSettingsService {
       'videoMaxBytes': videoMaxBytes,
       'videoMaxSeconds': videoMaxSeconds,
       'dailyLimit': dailyLimit,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+      };
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final request = await client.postUrl(endpoint);
+      request.followRedirects = false;
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      request.headers.contentType = ContentType.json;
+      request.write(jsonEncode(payload));
+      final response = await request.close().timeout(const Duration(seconds: 15));
+      await response.drain<void>().timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) throw StateError('Ayarlar kaydedilemedi.');
+    } finally { client.close(force: true); }
   }
 
   Future<void> emergencyStop() => save(
