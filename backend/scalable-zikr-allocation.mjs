@@ -1,4 +1,4 @@
-// V2 allocation primitive. Scheduler must select the earliest open intention.
+// V2 allocation: select the earliest intention with remaining capacity transactionally.
 const valid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export async function allocateZikr(db,{groupId,taskId,operationId,intentionId}){
  if(![groupId,taskId,operationId,intentionId].every(valid))throw Error('Invalid identifier');
@@ -13,6 +13,9 @@ export async function allocateZikr(db,{groupId,taskId,operationId,intentionId}){
  if(!Number.isSafeInteger(remaining)||remaining<0)throw Error('Invalid contribution');
  if(data.allocated||remaining===0)return {remaining:0,credited:0};
  if(slot.prayerRecorded||!Number.isSafeInteger(slot.target)||slot.target<1)throw Error('Closed or invalid intention');
+ const queue=await tx.get(group.collection('intentions').orderBy('order'));
+ const first=queue.docs.find(d=>{const s=d.data();return !s.prayerRecorded&&(s.total??0)<s.target;});
+ if(!first||first.id!==intentionId)throw Error('Intention order');
  const total=slot.total??0;
  if(!Number.isSafeInteger(total)||total<0||total>slot.target)throw Error('Invalid total');
  const credited=Math.min(remaining,slot.target-total);
