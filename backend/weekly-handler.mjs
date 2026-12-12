@@ -17,6 +17,18 @@ export function weeklyHandler({db,auth,eligible,enabled=false}){
  try{user=await auth.verifyIdToken(token[1],true);}catch{return res.status(401).json({error:'Unauthorized'});}
  if(!user.email_verified||typeof eligible!=='function'||!await eligible(user.uid))return res.status(403).json({error:'Forbidden'});
  const b=req.body;
+ if(b?.command?.type==='managementMembers'){
+ try{
+ if(typeof b.groupId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(b.groupId))throw Error('Invalid group');
+ const snap=await db.collection('weeklyCycles').doc(b.groupId).get();
+ if(!snap.exists||snap.data().owner!==user.uid)throw Error('Forbidden');
+ const ids=snap.data().memberIds;
+ const offset=b.command.offset??0;
+ if(!Number.isSafeInteger(offset)||offset<0)throw Error('Invalid offset');
+ const members=ids.slice(offset,offset+30).map((id,i)=>({id,label:'Üye '+(offset+i+1),owner:id===user.uid}));
+ return res.status(200).json({members,next:offset+30<ids.length?offset+30:null});
+ }catch{return res.status(403).json({error:'Unavailable'});}
+ }
  if(b?.command?.type==='transferOwner'){
  try{return res.status(200).json(await transferWeeklyOwner(db,b.groupId,user.uid,b.command.nextOwner));}catch{return res.status(400).json({error:'Request rejected'});}
  }
