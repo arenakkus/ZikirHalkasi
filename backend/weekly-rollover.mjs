@@ -11,7 +11,7 @@ export function planRollover(state,now){
  const ready=prayerReady(hatims);
  // Only the first unfinished zikr allocation is eligible for partial closure.
  const current=slots.find(s=>!s.prayerRecorded);
- const zikrReady=current&&current.total>0&&(current.total>=current.target||!slots.some(s=>s.prayerRecorded))?[current.id]:[];
+ const zikrReady=current&&current.total>0&&(current.total>=current.target||state.zikrPrayerWeek!==week.startsAt)?[current.id]:[];
  if(ready.length||zikrReady.length)return {status:'awaitingPrayer',state:{...state,tasks},hatimReady:ready,zikrReady,notices:[]};
  const finished=(hatims.length>0||slots.length>0)&&(!hatims.length||cycleFinished(hatims))&&slots.every(s=>s.prayerRecorded);
  if(finished)return {status:'awaitingOwner',state:{...state,tasks},notices:[{uid:state.owner,id:'restart_'+state.cycleId,title:'Döngü tamamlandı',body:'Yeni döngü başlatmak ister misiniz?'}]};
