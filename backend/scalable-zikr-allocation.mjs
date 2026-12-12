@@ -20,6 +20,7 @@ export async function allocateZikr(db,{groupId,taskId,operationId,intentionId}){
  if(!Number.isSafeInteger(total)||total<0||total>slot.target)throw Error('Invalid total');
  const credited=Math.min(remaining,slot.target-total);
  if(credited===0)return {remaining,credited:0};
+ tx.update(group,{closingCountersVerified:false});
  tx.update(intention,{total:total+credited});
  tx.update(entry,{remaining:remaining-credited,allocated:remaining===credited});
  return {remaining:remaining-credited,credited};
