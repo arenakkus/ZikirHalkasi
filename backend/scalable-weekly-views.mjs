@@ -53,6 +53,7 @@ export async function scalableGroupView(db,groupId,uid,admin=false){
  item.completed=tasks.docs.filter(t=>t.data().done===true).map(t=>t.data().cuz);
  item.mine=tasks.docs.filter(t=>t.data().uid===uid&&t.data().done!==true).map(t=>t.data().cuz);
  }
+ if(admin)item.prayerReady=s.kind==='hatim'?v.completedCount===30:result.intentions.length===0&&(v.total>=v.target||(v.total>0&&Date.now()>=w.data().endsAt&&s.closingCountersVerified===true&&s.closingVerifiedWeekId===s.currentWeekId&&s.pendingAllocations===0));
  result.intentions.push(item);
  }
  if(admin){result.memberCount=s.memberCount;result.closingVerified=s.closingCountersVerified===true&&s.closingVerifiedWeekId===s.currentWeekId;}
