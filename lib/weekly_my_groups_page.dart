@@ -1,3 +1,4 @@
+import 'weekly_notification_preferences.dart';
 import 'weekly_my_tasks_page.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -88,7 +89,7 @@ class _WeeklyMyGroupsPageState extends State<WeeklyMyGroupsPage>{
  }catch(_){if(mounted)setState(()=>failed=true);}
  finally{if(mounted)setState(()=>busy=false);}
  }
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Halkalarım'),actions:[IconButton(tooltip:'Görevlerim',icon:const Icon(Icons.checklist),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const WeeklyMyTasksPage())))]),body:ListView(padding:const EdgeInsets.all(16),children:[
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Halkalarım'),actions:[IconButton(tooltip:'Bildirim tercihleri',icon:const Icon(Icons.notifications_outlined),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const WeeklyNotificationPreferences()))),IconButton(tooltip:'Görevlerim',icon:const Icon(Icons.checklist),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const WeeklyMyTasksPage())))]),body:ListView(padding:const EdgeInsets.all(16),children:[
  for(final g in groups)...[ListTile(leading:Icon(g['private']==true?Icons.lock:Icons.public),title:Text(g['name'] as String),subtitle:Text(g['kind']=='hatim'?'Hatim':'Zikir'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>WeeklyMemberPage(groupId:g['id'] as String))),trailing:g['owner']==true?Row(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'Yönetici devri',icon:const Icon(Icons.manage_accounts),onPressed:managing.contains(g['id'])?null:()=>manage(g['id'] as String)),if(g['private']==true)IconButton(tooltip:'Davet kodu',icon:const Icon(Icons.vpn_key),onPressed:inviting.contains(g['id'])?null:()=>invite(g['id'] as String)),IconButton(tooltip:'Yönetim',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>WeeklyAdminPage(groupId:g['id'] as String))))]):IconButton(tooltip:'Halkadan ayrıl',icon:const Icon(Icons.exit_to_app),onPressed:leaving.contains(g['id'])?null:()=>leave(g['id'] as String))),
  if(g['ownerOffer']==true)Card(child:Column(children:[const Text('Yönetici olma teklifi'),Wrap(children:[TextButton(onPressed:managing.contains(g['id'])?null:()=>respond(g,false),child:const Text('Reddet')),FilledButton(onPressed:managing.contains(g['id'])?null:()=>respond(g,true),child:const Text('Kabul et'))])])),
  ],
