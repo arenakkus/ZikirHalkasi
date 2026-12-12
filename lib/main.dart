@@ -1,3 +1,4 @@
+import 'privacy_requests_page.dart';
 import 'legal_user_page.dart';
 import 'legal_admin_page.dart';
 import 'account_profile_page.dart';
@@ -214,6 +215,7 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
  TextButton(onPressed:busy?null:()=>perform('resend'),child:const Text('Doğrulama e-postasını yeniden gönder')),
  ],
  if(user.emailVerified&&LegalUserPage.enabled)OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LegalUserPage())),child:const Text('Güncel hukuki belgeler')),
+ OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const PrivacyRequestsPage())),child:const Text('Kişisel veri yönetimi')),
  OutlinedButton(onPressed:busy?null:()=>perform('logout'),child:const Text('Oturumu kapat')),
  ]);
  }),
