@@ -1,9 +1,10 @@
 // Pure prototype; use opaque test IDs, never private prayer details.
-export function createRounds(ids,target){
+export function createRounds(ids,target,peoplePerRound=2){
  if(!Array.isArray(ids)||ids.length<2||ids.length>20||new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!id)||!Number.isSafeInteger(target)||target<1||target>1000000)throw Error('Invalid event');
+ if(!Number.isSafeInteger(peoplePerRound)||peoplePerRound<1||peoplePerRound>ids.length)throw Error('Invalid round size');
  const rounds=[];
- for(let i=0;i<ids.length;i+=2)rounds.push({beneficiaries:ids.slice(i,i+2),target,total:0});
- return {rounds,current:0,finished:false,consents:[]};
+ for(let i=0;i<ids.length;i+=peoplePerRound)rounds.push({beneficiaries:ids.slice(i,i+peoplePerRound),target,total:0});
+ return {peoplePerRound,rounds,current:0,finished:false,consents:[]};
 }
 export function advanceRound(event,amount){
  if(event.finished||!Number.isSafeInteger(amount)||amount<1)throw Error('Invalid progress');
