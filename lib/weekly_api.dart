@@ -19,9 +19,14 @@ class WeeklyApi {
       Map<String, dynamic> command) async {
     if (v2Enabled) {
       const supported = {'myGroups', 'directory', 'myTasks', 'read', 'adminRead',
-        'createGroup', 'joinPublic', 'joinInvite', 'invite'};
+        'createGroup', 'joinPublic', 'joinInvite', 'invite',
+        'respond', 'claimCuz', 'completeCuz', 'claimZikr', 'completeZikr', 'prayer'};
       if (!supported.contains(command['type'])) {
         throw StateError('V2 işlem bağlantısı henüz hazır değil.');
+      }
+      if ((command['type'] == 'respond' && command['weekId'] == null) ||
+          (command['type'] == 'prayer' && command['intentionId'] == null)) {
+        throw StateError('V2 görev bilgisi eksik.');
       }
       return submitV2(groupId, operationId, command);
     }
