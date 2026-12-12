@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'intention_picker.dart';
+import 'group_management_page.dart';
 import 'event_restart_vote.dart';
 class RotatingEventPreview extends StatefulWidget {
  const RotatingEventPreview({super.key,this.groupName,this.initialHatim=false,this.initialPeople=2,this.zikrTarget=100});
@@ -21,6 +22,7 @@ class _RotatingEventPreviewState extends State<RotatingEventPreview>{
  int get rounds=>(members/size).ceil();
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.groupName??'Dönüşümlü halka denemesi')),body:ListView(padding:const EdgeInsets.all(16),children:[
  Text('Çevrim dışı deneme • $members örnek katılımcı, gerçek paylaşım yok.'),
+ if(widget.groupName!=null)ListTile(leading:const Icon(Icons.manage_accounts),title:const Text('Grup yönetimi'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>GroupManagementPage(groupName:widget.groupName!)))),
  IntentionPicker(value:intention,onChanged:(v)=>setState(()=>intention=v)),
  SwitchListTile(title:const Text('Hatim halkası'),value:hatim,onChanged:started||widget.groupName!=null?null:(v)=>setState(()=>hatim=v)),
  Text('Tur başına kişi: $size'),
