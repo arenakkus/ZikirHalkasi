@@ -17,6 +17,13 @@ class WeeklyApi {
 
   Future<Map<String, dynamic>> submit(String groupId, String operationId,
       Map<String, dynamic> command) async {
+    if (v2Enabled) {
+      const reads = {'myGroups', 'directory', 'myTasks', 'read', 'adminRead'};
+      if (!reads.contains(command['type'])) {
+        throw StateError('V2 işlem bağlantısı henüz hazır değil.');
+      }
+      return submitV2(groupId, operationId, command);
+    }
     return _submit(endpoint, groupId, operationId, command);
   }
 
