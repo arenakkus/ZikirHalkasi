@@ -27,11 +27,30 @@ class _WeeklyMyTasksPageState extends State<WeeklyMyTasksPage>{
  setState(()=>saving=true);
  try{
  final remaining=(t['target'] as int)-(t['done'] as int);
- final amount=await showDialog<int>(context:context,builder:(c)=>AlertDialog(title:const Text('Görev tamamlama'),content:Text('Kalan $remaining birimi tamamladığınızı onaylıyor musunuz?'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Vazgeç')),FilledButton(onPressed:()=>Navigator.pop(c,remaining),child:const Text('Onayla'))]));
+ int? partial;
+ if(WeeklyApi.v2Enabled&&t['kind']=='zikr'){
+ partial=await showDialog<int>(context:context,builder:(c){
+ String value='';
+ return AlertDialog(title:const Text('Tamamlanan zikir'),content:TextField(keyboardType:TextInputType.number,onChanged:(v)=>value=v,decoration:InputDecoration(labelText:'Tamamlanan adet',helperText:'Kalan: $remaining')),actions:[
+ TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Vazgeç')),
+ FilledButton(onPressed:(){final n=int.tryParse(value);if(n!=null&&n>0&&n<=remaining)Navigator.pop(c,n);},child:const Text('Kaydet'))]);
+ });
+ if(partial==null||!mounted)return;
+ }
+ final amount=partial??await showDialog<int>(context:context,builder:(c)=>AlertDialog(title:const Text('Görev tamamlama'),content:Text('Kalan $remaining birimi tamamladığınızı onaylıyor musunuz?'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Vazgeç')),FilledButton(onPressed:()=>Navigator.pop(c,remaining),child:const Text('Onayla'))]));
  if(amount==null||!mounted)return;
  final group=t['groupId'] as String;
- await actions.putIfAbsent(group,()=>WeeklyActions(group,() async {})).complete(t['taskId'] as String,amount);
- if(mounted){setState(()=>t['done']=t['target']);await load(reset:true);}
+ final action=actions.putIfAbsent(group,()=>WeeklyActions(group,() async {}));
+ final id=t['taskId'] as String;
+ if(WeeklyApi.v2Enabled){
+ if(t['kind']=='zikr'){await action.completeZikrV2(id,amount);}
+ else{
+ final split=id.lastIndexOf('_');
+ if(split<1)throw StateError('Invalid task');
+ await action.completeCuzV2(id.substring(0,split),int.parse(id.substring(split+1)));
+ }
+ }else{await action.complete(id,amount);}
+ if(mounted){setState(()=>t['done']=(t['done'] as int)+amount);await load(reset:true);}
  }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('İşlem doğrulanamadı.')));}
  finally{if(mounted)setState(()=>saving=false);}
  }
