@@ -4,7 +4,7 @@ export async function rolloverScalableWeek(db,groupId,{enabled=false,now=Date.no
  const group=db.collection('weeklyGroupsV2').doc(groupId);
  return db.runTransaction(async tx=>{
  const g=await tx.get(group);
- if(!g.exists||g.data().schemaVersion!==2)throw Error('Unavailable');
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().schemaVersion!==2)throw Error('Unavailable');
  const s=g.data(),weekRef=group.collection('weeks').doc(s.currentWeekId);
  const w=await tx.get(weekRef);
  if(!w.exists)throw Error('Missing week');
