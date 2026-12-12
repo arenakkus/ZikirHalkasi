@@ -17,7 +17,9 @@ export async function recordScalablePrayer(db,{groupId,actor,intentionId},now=Da
  const queue=await tx.get(group.collection('intentions').orderBy('order'));
  const first=queue.docs.find(d=>!d.data().prayerRecorded);
  if(!first||first.id!==intentionId)throw Error('Intention order');
- amount=weeklyPrayerAmount(slot,now>=w.data().endsAt);
+ const closing=now>=w.data().endsAt;
+ if(closing&&slot.total<slot.target&&(s.closingCountersVerified!==true||s.closingVerifiedWeekId!==s.currentWeekId||s.pendingAllocations!==0))throw Error('Closing verification required');
+ amount=weeklyPrayerAmount(slot,closing);
  }
  if(!amount)throw Error('Prayer not ready');
  tx.update(group,{closingCountersVerified:false});
