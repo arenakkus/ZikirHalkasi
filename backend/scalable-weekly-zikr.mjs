@@ -16,6 +16,7 @@ export async function completeScalableZikr(db,{groupId,uid,taskId,operationId,am
  const data=t.data();
  if(!Number.isSafeInteger(data.done)||!Number.isSafeInteger(data.amount)||data.done<0||amount>data.amount-data.done)throw Error('Invalid completion');
  writePersonalTask(tx,db,{uid,groupId,kind:'zikr',taskId,deadline:data.deadline,done:data.done+amount,target:data.amount});
+ tx.update(group,{closingCountersVerified:false});
  tx.update(task,{done:data.done+amount});
  tx.create(entry,{amount,uid,createdAt:now,allocated:false});
  return {completed:true};
