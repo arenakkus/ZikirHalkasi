@@ -1,3 +1,4 @@
+import 'legal_user_page.dart';
 import 'legal_admin_page.dart';
 import 'account_profile_page.dart';
 import 'weekly_my_groups_page.dart';
@@ -178,6 +179,9 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
      else if(action=='logout'){await service.signOut();password.clear();result='Oturum kapatıldı.';}
      else {final user=await service.signInWithGoogle();result=user==null?'Giriş iptal edildi.':'Google oturumu açıldı.';}
      if(mounted)setState(()=>message=result);
+     if(mounted&&LegalUserPage.enabled&&['login','google','verify'].contains(action)&&service.currentUser?.emailVerified==true){
+       await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LegalUserPage(reviewOnly:true)));
+     }
    } catch (_) {if(mounted)setState(()=>message='İşlem tamamlanamadı. Bilgilerinizi kontrol edip tekrar deneyin.');}
    finally {if(mounted)setState(()=>busy=false);}
  }
@@ -209,6 +213,7 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
  OutlinedButton(onPressed:busy?null:()=>perform('verify'),child:const Text('Doğrulamayı kontrol et')),
  TextButton(onPressed:busy?null:()=>perform('resend'),child:const Text('Doğrulama e-postasını yeniden gönder')),
  ],
+ if(user.emailVerified&&LegalUserPage.enabled)OutlinedButton(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LegalUserPage())),child:const Text('Güncel hukuki belgeler')),
  OutlinedButton(onPressed:busy?null:()=>perform('logout'),child:const Text('Oturumu kapat')),
  ]);
  }),
