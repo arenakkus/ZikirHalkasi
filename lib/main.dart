@@ -1,9 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-void main() async { WidgetsFlutterBinding.ensureInitialized(); final p=await SharedPreferences.getInstance(); runApp(App(p)); }
+bool firebaseReady=false;
+void main() async { WidgetsFlutterBinding.ensureInitialized(); try { if (const String.fromEnvironment('FIREBASE_API_KEY').isEmpty) throw StateError('Missing Firebase configuration'); await Firebase.initializeApp(options: const FirebaseOptions(apiKey: String.fromEnvironment('FIREBASE_API_KEY'), appId: '1:372231255460:android:740fe5abf9c4ee8048fd31', messagingSenderId: '372231255460', projectId: 'zikirhalkasi-56ef8', storageBucket: 'zikirhalkasi-56ef8.firebasestorage.app')); firebaseReady=true; } catch (_) { firebaseReady=false; } final p=await SharedPreferences.getInstance(); runApp(App(p)); }
 class App extends StatefulWidget { final SharedPreferences prefs; const App(this.prefs,{super.key}); @override State<App> createState()=>_AppState(); }
 class _AppState extends State<App>{
  final nav=GlobalKey<NavigatorState>();
@@ -98,7 +100,7 @@ class _AppState extends State<App>{
  const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
  const Text('Birlikte zikir, birlikte dua.',textAlign:TextAlign.center),
  panel('Yerel deneme profili',Column(children:[
- const Text('Gerçek e-posta ve Google üyeliği henüz etkin değildir. Bu ekran yalnızca cihazınızda bir deneme profili oluşturur.'),
+ Text(firebaseReady?'Firebase altyapısı hazır. Gerçek üyelik henüz etkin değildir.':'Firebase yapılandırması bekleniyor. Yerel deneme kullanılabilir.'),
  TextFormField(initialValue:draftNick.isEmpty?(name=='Misafir'?'':name):draftNick,maxLength:30,decoration:const InputDecoration(labelText:'Kullanıcı adı'),onChanged:(v)=>setState(()=>draftNick=v.trim())),
  OutlinedButton(onPressed:()=>openPage('KVKK ve gizlilik',privacyPage),child:const Text('Aydınlatma ve gizlilik metinleri')),
  CheckboxListTile(value:readNotice,onChanged:(v)=>setState(()=>readNotice=v??false),title:const Text('Yerel deneme aydınlatmasını okudum.')),
