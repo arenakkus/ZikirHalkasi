@@ -43,7 +43,7 @@ class _WeeklyAdminPageState extends State<WeeklyAdminPage>{
  const Divider(),
  Text('Niyet ${slot['order']}'),
  Text(d['kind']=='hatim'?'${slot['completedCount']} / 30 cüz':'${slot['total']} / ${slot['target']} zikir'),
- OutlinedButton(onPressed:busy||!(d['kind']=='hatim'?slot['completedCount']==30:slot['total']==slot['target'])?null:()=>run(() async {
+ OutlinedButton(onPressed:busy||slot['prayerReady']!=true?null:()=>run(() async {
  final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Dua kaydı'),content:const Text('Duanın yapıldığını onaylıyor musunuz?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Vazgeç')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Onayla'))]));
  if(confirmed==true)await actions.prayerV2(slot['id'] as String);
  }),child:const Text('Dua yapıldı'))
