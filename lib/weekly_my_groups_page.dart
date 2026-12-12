@@ -11,7 +11,21 @@ class WeeklyMyGroupsPage extends StatefulWidget {
 class _WeeklyMyGroupsPageState extends State<WeeklyMyGroupsPage>{
  final groups=<Map<String,dynamic>>[];
  String? next;
- final inviting=<String>{};
+ final inviting=<String>{},leaving=<String>{};
+ Future<void> leave(String id) async {
+ if(leaving.contains(id))return;
+ setState(()=>leaving.add(id));
+ try{
+ final confirmed=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Halkadan ayrıl'),content:const Text('Üyeliğiniz sona erecek. Önceki görev kayıtlarınız korunacak.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Vazgeç')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Ayrıl'))]));
+ if(confirmed!=true||!mounted)return;
+ final result=await WeeklyApi().submit(id,'',{'type':'leaveGroup'});
+ if(result['left']!=true)throw StateError('Rejected');
+ if(!mounted)return;
+ setState(()=>groups.removeWhere((g)=>g['id']==id));
+ ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Halkadan ayrıldınız.')));
+ }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Ayrılma işlemi doğrulanamadı.')));}
+ finally{if(mounted)setState(()=>leaving.remove(id));}
+ }
  Future<void> invite(String id) async {
  if(inviting.contains(id))return;
  setState(()=>inviting.add(id));
@@ -37,7 +51,7 @@ class _WeeklyMyGroupsPageState extends State<WeeklyMyGroupsPage>{
  finally{if(mounted)setState(()=>busy=false);}
  }
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Halkalarım')),body:ListView(padding:const EdgeInsets.all(16),children:[
- for(final g in groups)ListTile(leading:Icon(g['private']==true?Icons.lock:Icons.public),title:Text(g['name'] as String),subtitle:Text(g['kind']=='hatim'?'Hatim':'Zikir'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>WeeklyMemberPage(groupId:g['id'] as String))),trailing:g['owner']==true?Row(mainAxisSize:MainAxisSize.min,children:[if(g['private']==true)IconButton(tooltip:'Davet kodu',icon:const Icon(Icons.vpn_key),onPressed:inviting.contains(g['id'])?null:()=>invite(g['id'] as String)),IconButton(tooltip:'Yönetim',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>WeeklyAdminPage(groupId:g['id'] as String))))]):null),
+ for(final g in groups)ListTile(leading:Icon(g['private']==true?Icons.lock:Icons.public),title:Text(g['name'] as String),subtitle:Text(g['kind']=='hatim'?'Hatim':'Zikir'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>WeeklyMemberPage(groupId:g['id'] as String))),trailing:g['owner']==true?Row(mainAxisSize:MainAxisSize.min,children:[if(g['private']==true)IconButton(tooltip:'Davet kodu',icon:const Icon(Icons.vpn_key),onPressed:inviting.contains(g['id'])?null:()=>invite(g['id'] as String)),IconButton(tooltip:'Yönetim',icon:const Icon(Icons.settings),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>WeeklyAdminPage(groupId:g['id'] as String))))]):IconButton(tooltip:'Halkadan ayrıl',icon:const Icon(Icons.exit_to_app),onPressed:leaving.contains(g['id'])?null:()=>leave(g['id'] as String))),
  if(busy)const Center(child:CircularProgressIndicator()),
  if(failed)TextButton(onPressed:load,child:const Text('Tekrar dene')),
  if(!busy&&!failed&&next!=null)TextButton(onPressed:load,child:const Text('Daha fazla')),
