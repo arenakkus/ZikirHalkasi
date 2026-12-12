@@ -96,6 +96,21 @@ class _AppState extends State<App>{
  if(mounted)update(()=>avatarPhoto=encoded);
  }
  Future<void> removeAvatar() async {await widget.prefs.remove('avatar_photo');if(mounted)update(()=>avatarPhoto=null);}
+
+ Widget emailPreview()=>Scaffold(appBar:AppBar(title:const Text('Üyelik')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
+ const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
+ panel('E-posta ile giriş',Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ const Text('Üyelik ekranı önizlemesi. Gerçek hesap işlemleri henüz açık değildir.'),
+ const SizedBox(height:16),
+ const TextField(enabled:false,keyboardType:TextInputType.emailAddress,decoration:InputDecoration(labelText:'E-posta adresi',prefixIcon:Icon(Icons.email_outlined))),
+ const TextField(enabled:false,obscureText:true,decoration:InputDecoration(labelText:'Şifre',prefixIcon:Icon(Icons.lock_outline))),
+ const SizedBox(height:16),
+ const FilledButton(onPressed:null,child:Text('Giriş yap')),
+ const OutlinedButton(onPressed:null,child:Text('Hesap oluştur')),
+ const TextButton(onPressed:null,child:Text('Şifremi unuttum')),
+ OutlinedButton(onPressed:()=>openPage('KVKK ve gizlilik',privacyPage),child:const Text('Aydınlatma ve gizlilik metinleri'))
+ ]))
+ ])));
  Widget welcome()=>Scaffold(appBar:AppBar(title:const Text('ZikirHalkası')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(24),children:[
  const Icon(Icons.nights_stay,size:64,color:Color(0xff205b48)),
  const Text('Birlikte zikir, birlikte dua.',textAlign:TextAlign.center),
@@ -106,7 +121,7 @@ class _AppState extends State<App>{
  CheckboxListTile(value:readNotice,onChanged:(v)=>setState(()=>readNotice=v??false),title:const Text('Yerel deneme aydınlatmasını okudum.')),
  CheckboxListTile(value:acceptRules,onChanged:(v)=>setState(()=>acceptRules=v??false),title:const Text('Deneme kullanım ve topluluk kurallarını kabul ediyorum.')),
  FilledButton(onPressed:readNotice&&acceptRules&&(draftNick.isNotEmpty||name!='Misafir')?finishIntro:null,child:const Text('Deneme profiliyle devam et')),
- const OutlinedButton(onPressed:null,child:Text('E-posta ile üyelik — henüz etkin değil')),
+ OutlinedButton(onPressed:()=>nav.currentState!.push(MaterialPageRoute<void>(builder:(c)=>emailPreview())),child:const Text('E-posta ile üyelik — önizleme')),
  const OutlinedButton(onPressed:null,child:Text('Google ile giriş — henüz etkin değil'))
  ]))
  ])));
