@@ -19,6 +19,26 @@ service cloud.firestore {
       allow create, update: if owner(uid) && validProfile();
       allow list: if false;
     }
+    function admin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.admin == true;
+    }
+    function validMediaSettings() {
+      let d = request.resource.data;
+      let fields = ['photosEnabled','videosEnabled','downloadsEnabled','photoMaxBytes','videoMaxBytes','videoMaxSeconds','dailyLimit','updatedAt'];
+      return d.keys().hasOnly(fields) && d.keys().hasAll(fields)
+        && d.photosEnabled is bool && d.videosEnabled is bool && d.downloadsEnabled is bool
+        && d.photoMaxBytes is int && d.photoMaxBytes >= 1024 && d.photoMaxBytes <= 512000
+        && d.videoMaxBytes is int && d.videoMaxBytes >= 1024 && d.videoMaxBytes <= 2097152
+        && d.videoMaxSeconds is int && d.videoMaxSeconds >= 1 && d.videoMaxSeconds <= 30
+        && d.dailyLimit is int && d.dailyLimit >= 0 && d.dailyLimit <= 20
+        && d.updatedAt == request.time;
+    }
+    match /settings/media {
+      allow get: if request.auth != null;
+      allow create, update: if admin() && validMediaSettings();
+      allow delete, list: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
