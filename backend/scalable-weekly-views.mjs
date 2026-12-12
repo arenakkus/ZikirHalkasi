@@ -27,7 +27,7 @@ export async function scalableMyGroups(db,uid,after=null){
  const ref=m.ref.parent.parent;
  if(ref.parent.id!=='weeklyGroupsV2')continue;
  const g=await ref.get();
- if(g.exists&&g.data().schemaVersion===2){const s=g.data();groups.push({id:g.id,name:s.name,kind:s.kind,private:s.private,owner:s.owner===uid});}
+ if(g.exists&&g.data().schemaVersion===2){const s=g.data();groups.push({id:g.id,name:s.name,kind:s.kind,private:s.private,owner:s.owner===uid,ownerOffer:s.ownerOffer?.to===uid&&s.ownerOffer.from===s.owner&&s.ownerOffer.expiresAt>Date.now()});}
  }
  return {groups,next:p.size===30?p.docs[29].ref.parent.parent.id:null};
 }
