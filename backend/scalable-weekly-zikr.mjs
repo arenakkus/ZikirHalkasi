@@ -1,3 +1,4 @@
+import {assertNoOverdueTasks,writePersonalTask} from './scalable-personal-ledger.mjs';
 // V2 contribution ledger; allocation and weekly closing are separate operations.
 const valid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
 export async function completeScalableZikr(db,{groupId,uid,taskId,operationId,amount},now=Date.now()){
@@ -14,6 +15,7 @@ export async function completeScalableZikr(db,{groupId,uid,taskId,operationId,am
  }
  const data=t.data();
  if(!Number.isSafeInteger(data.done)||!Number.isSafeInteger(data.amount)||data.done<0||amount>data.amount-data.done)throw Error('Invalid completion');
+ writePersonalTask(tx,db,{uid,groupId,kind:'zikr',taskId,deadline:data.deadline,done:data.done+amount,target:data.amount});
  tx.update(task,{done:data.done+amount});
  tx.create(entry,{amount,uid,createdAt:now,allocated:false});
  return {completed:true};
@@ -33,6 +35,8 @@ export async function claimScalableZikr(db,{groupId,uid,weekId,taskId,amount},no
  if(old.uid!==uid||old.weekId!==weekId||old.amount!==amount)throw Error('Operation conflict');
  return {claimed:true};
  }
+ await assertNoOverdueTasks(tx,db,uid,now);
+ writePersonalTask(tx,db,{uid,groupId,kind:'zikr',taskId,deadline:w.data().endsAt,done:0,target:amount});
  tx.create(task,{uid,weekId,amount,done:0,deadline:w.data().endsAt});
  return {claimed:true};
  });
