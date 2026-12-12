@@ -39,7 +39,15 @@ class _WeeklyAdminPageState extends State<WeeklyAdminPage>{
  return Scaffold(appBar:AppBar(title:Text(d['name'] as String)),body:ListView(padding:const EdgeInsets.all(16),children:[
  Text('Üye sayısı: ${d['memberCount']}'),
  Text(d['closingVerified']==true?'Kapanış doğrulandı':'Kapanış doğrulanmadı'),
- const Text('Dua ve görev ayrıntıları henüz bağlanmadı.'),
+ for(final slot in (d['intentions'] as List)) ...[
+ const Divider(),
+ Text('Niyet ${slot['order']}'),
+ Text(d['kind']=='hatim'?'${slot['completedCount']} / 30 cüz':'${slot['total']} / ${slot['target']} zikir'),
+ OutlinedButton(onPressed:busy||!(d['kind']=='hatim'?slot['completedCount']==30:slot['total']==slot['target'])?null:()=>run(() async {
+ final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Dua kaydı'),content:const Text('Duanın yapıldığını onaylıyor musunuz?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Vazgeç')),TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Onayla'))]));
+ if(confirmed==true)await actions.prayerV2(slot['id'] as String);
+ }),child:const Text('Dua yapıldı'))
+ ],
  OutlinedButton(onPressed:()=>run(refresh),child:const Text('Yenile'))
  ]));
  }
