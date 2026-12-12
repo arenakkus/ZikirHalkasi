@@ -7,7 +7,7 @@ export async function allocateZikr(db,{groupId,taskId,operationId,intentionId}){
  const intention=group.collection('intentions').doc(intentionId);
  return db.runTransaction(async tx=>{
  const [g,e,i]=await Promise.all([tx.get(group),tx.get(entry),tx.get(intention)]);
- if(!g.exists||g.data().kind!=='zikr'||!e.exists||!i.exists)throw Error('Unavailable');
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().kind!=='zikr'||!e.exists||!i.exists)throw Error('Unavailable');
  const data=e.data(),slot=i.data();
  const remaining=data.remaining??data.amount;
  if(!Number.isSafeInteger(remaining)||remaining<0)throw Error('Invalid contribution');
