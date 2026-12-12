@@ -21,6 +21,22 @@ class WeeklyActions {
     // A failed refresh must not turn a committed contribution into a retry.
     try { await refresh(); } catch (_) {}
   }
+  Future<void> respondV2(String weekId, bool accept) =>
+      _send({'type':'respond','weekId':weekId,'accept':accept});
+  Future<void> claimCuzV2(String weekId, String intentionId, int cuz) =>
+      _send({'type':'claimCuz','weekId':weekId,'intentionId':intentionId,'cuz':cuz});
+  Future<void> completeCuzV2(String intentionId, int cuz) =>
+      _send({'type':'completeCuz','intentionId':intentionId,'cuz':cuz});
+  Future<void> claimZikrV2(String weekId, int amount) async {
+    final key = 'v2:$weekId:$amount';
+    final id = _pending.putIfAbsent(key, _id);
+    await _send({'type':'claimZikr','weekId':weekId,'taskId':id,'amount':amount});
+    _pending.remove(key);
+  }
+  Future<void> completeZikrV2(String taskId, int amount) =>
+      _send({'type':'completeZikr','taskId':taskId,'amount':amount});
+  Future<void> prayerV2(String intentionId) =>
+      _send({'type':'prayer','intentionId':intentionId});
   Future<void> respond(bool accept) =>
       _send({'type': 'respond', 'accept': accept});
   Future<void> claimCuz(String hatimId, int cuz) =>
