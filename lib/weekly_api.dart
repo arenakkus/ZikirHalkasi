@@ -6,7 +6,7 @@ class WeeklyApi {
   static const enabled = bool.fromEnvironment('ENABLE_WEEKLY_API');
   static const endpoint = String.fromEnvironment('WEEKLY_API_URL');
 
-  Future<void> submit(String groupId, String operationId,
+  Future<Map<String, dynamic>> submit(String groupId, String operationId,
       Map<String, dynamic> command) async {
     final uri = Uri.tryParse(endpoint);
     final user = FirebaseAuth.instance.currentUser;
@@ -26,10 +26,11 @@ class WeeklyApi {
       request.write(jsonEncode({'groupId': groupId,
         'operationId': operationId, 'command': command}));
       final response = await request.close().timeout(const Duration(seconds: 20));
-      await response.drain<void>().timeout(const Duration(seconds: 20));
+      final body = await response.transform(utf8.decoder).join().timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) {
         throw StateError('İşlem kabul edilmedi.');
       }
+      return Map<String, dynamic>.from(jsonDecode(body) as Map);
     } finally {
       client.close(force: true);
     }
