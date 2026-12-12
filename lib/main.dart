@@ -1,3 +1,4 @@
+import 'legal_admin_page.dart';
 import 'account_profile_page.dart';
 import 'weekly_my_groups_page.dart';
 import 'weekly_api.dart';
@@ -234,12 +235,19 @@ class AdminMediaEntry extends StatelessWidget {
           token.data?.claims?['email_verified'] != true) {
        return const SizedBox.shrink();
       }
-      return ListTile(
-       leading: const Icon(Icons.admin_panel_settings_outlined),
-       title: const Text('Medya yönetimi'),
-       onTap: () => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => const MediaAdminPage())),
-      );
+      return Column(children:[
+       ListTile(
+        leading: const Icon(Icons.admin_panel_settings_outlined),
+        title: const Text('Medya yönetimi'),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MediaAdminPage())),
+       ),
+       ListTile(
+        leading: const Icon(Icons.description_outlined),
+        title: const Text('KVKK ve hukuki belgeler'),
+        subtitle: Text(LegalAdminPage.enabled?'Belge yönetimi':'Yönetim önizlemesi'),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LegalAdminPage())),
+       ),
+      ]);
      },
     );
    },
