@@ -152,12 +152,14 @@ class EmailAccountPage extends StatefulWidget {
 class _EmailAccountPageState extends State<EmailAccountPage> {
  final email=TextEditingController(), password=TextEditingController();
  final service=AuthService();
- bool busy=false;
+ bool busy=false,noticeRead=false,termsAccepted=false;
+ bool get signupReady=>noticeRead&&termsAccepted;
  String message='';
  bool get enabled=>firebaseReady && AuthService.enabled;
  @override void dispose(){email.dispose();password.dispose();super.dispose();}
  Future<void> perform(String action) async {
    if(!enabled||busy)return;
+   if((action=='register'||action=='google')&&!signupReady){setState(()=>message='Önce üyelik koşullarını ve gizlilik bildirimini inceleyin.');return;}
    if(['register','login','reset'].contains(action) && !email.text.trim().contains('@')){
      setState(()=>message='Geçerli bir e-posta adresi girin.');return;
    }
@@ -188,9 +190,14 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
  TextField(controller:password,enabled:enabled&&!busy,obscureText:true,decoration:const InputDecoration(labelText:'Şifre')),
  const SizedBox(height:16),
  FilledButton(onPressed:enabled&&!busy?()=>perform('login'):null,child:const Text('Giriş yap')),
- OutlinedButton(onPressed:enabled&&!busy?()=>perform('register'):null,child:const Text('Hesap oluştur')),
+ const Divider(),
+ const Text('Yeni üyelik • Taslak bilgilendirme'),
+ const Text('Hesap için e-posta ve kullanıcı kimliği işlenir. İbadet kayıtları ve profil bilgileri için erişim ve silme kuralları yayın öncesinde tamamlanacaktır.'),
+ CheckboxListTile(value:noticeRead,onChanged:busy?null:(v)=>setState(()=>noticeRead=v==true),title:const Text('Gizlilik bilgilendirmesini okudum.')),
+ CheckboxListTile(value:termsAccepted,onChanged:busy?null:(v)=>setState(()=>termsAccepted=v==true),title:const Text('Taslak üyelik koşullarını kabul ediyorum.'),subtitle:const Text('Diğer üyelerin gizliliğine saygı gösterin; kişisel bilgi paylaşmayın.')),
+ OutlinedButton(onPressed:enabled&&!busy&&signupReady?()=>perform('register'):null,child:const Text('Hesap oluştur')),
  TextButton(onPressed:enabled&&!busy?()=>perform('reset'):null,child:const Text('Şifremi unuttum')),
- OutlinedButton(onPressed:enabled&&!busy?()=>perform('google'):null,child:const Text('Google ile giriş')),
+ OutlinedButton(onPressed:enabled&&!busy&&signupReady?()=>perform('google'):null,child:const Text('Google ile giriş')),
  if(enabled) StreamBuilder(stream:service.changes,builder:(context,snapshot){
  final user=service.currentUser;
  if(user==null)return const SizedBox.shrink();
