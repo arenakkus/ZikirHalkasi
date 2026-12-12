@@ -16,3 +16,14 @@ test('reject duplicate participants and premature restart',()=>{
  assert.throws(()=>createRounds(['a','a'],100));
  assert.throws(()=>consentRestart(createRounds(['a','b'],100),'a',true));
 });
+
+test('configurable beneficiary counts cover every member once',()=>{
+ const ids=['a','b','c','d','e','f','g'];
+ for(const size of [1,2,3,4,7]){
+ const e=createRounds(ids,30,size);
+ assert.equal(e.rounds.length,Math.ceil(ids.length/size));
+ assert.deepEqual(e.rounds.flatMap(r=>r.beneficiaries),ids);
+ assert.equal(e.peoplePerRound,size);
+ }
+ for(const size of [0,8,2.5])assert.throws(()=>createRounds(ids,30,size));
+});
