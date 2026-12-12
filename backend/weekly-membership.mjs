@@ -20,3 +20,23 @@ export async function decideWeeklyMembership(db,groupId,actor,uid,approve,now=Da
  return {approved:approve};
  });
 }
+
+export function leaveWeeklyMember(state,uid){
+ if(uid===state.owner)throw Error('Transfer ownership first');
+ if(!state.memberIds.includes(uid))return state;
+ // Keep all intention and task history, including assigned but unfinished cüz.
+ return {...state,memberIds:state.memberIds.filter(x=>x!==uid),
+ week:{...state.week,members:state.week.members.filter(m=>m.uid!==uid)},
+ hatims:state.hatims.map(h=>h.id===uid?{...h,active:false}:h),
+ zikrSlots:state.zikrSlots.map(s=>s.id===uid?{...s,active:false}:s)};
+}
+export async function leaveWeeklyGroup(db,groupId,uid){
+ if(![groupId,uid].every(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x)))throw Error('Invalid request');
+ const ref=db.collection('weeklyCycles').doc(groupId);
+ return db.runTransaction(async tx=>{
+ const g=await tx.get(ref);
+ if(!g.exists)throw Error('Unavailable');
+ tx.set(ref,leaveWeeklyMember(g.data(),uid));
+ return {left:true};
+ });
+}
