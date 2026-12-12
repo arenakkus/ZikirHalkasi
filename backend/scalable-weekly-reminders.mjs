@@ -7,7 +7,7 @@ export async function prepareScalableReminder(db,{groupId,uid,weekId},{enabled=f
  const notice=group.collection('outbox').doc(key);
  return db.runTransaction(async tx=>{
  const [g,w,m,n]=await Promise.all([tx.get(group),tx.get(group.collection('weeks').doc(weekId)),tx.get(group.collection('members').doc(uid)),tx.get(notice)]);
- if(!g.exists||g.data().currentWeekId!==weekId||!w.exists||weeklyPhase(w.data(),now)!=='review'||!m.exists||m.data().active!==true)return {queued:false};
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().currentWeekId!==weekId||!w.exists||weeklyPhase(w.data(),now)!=='review'||!m.exists||m.data().active!==true)return {queued:false};
  if(n.exists)return {queued:false};
  const tasks=await tx.get(db.collection('weeklyPersonalTasksV2').doc(uid).collection('tasks').where('groupId','==',groupId).where('deadline','==',w.data().endsAt).where('finished','==',false).limit(1));
  if(tasks.empty)return {queued:false};
