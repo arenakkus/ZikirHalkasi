@@ -1,3 +1,5 @@
+import {createWeeklyGroup} from './weekly-group-create.mjs';
+import {joinPublicWeekly,requestWeeklyMembership,inviteWeekly} from './weekly-invitations.mjs';
 import {publicWeeklyDirectory} from './weekly-directory.mjs';
 import {weeklyAdminView} from './weekly-admin-view.mjs';
 import {weeklyMemberView} from './weekly-member-view.mjs';
@@ -14,6 +16,13 @@ export function weeklyHandler({db,auth,eligible,enabled=false}){
  try{user=await auth.verifyIdToken(token[1],true);}catch{return res.status(401).json({error:'Unauthorized'});}
  if(!user.email_verified||typeof eligible!=='function'||!await eligible(user.uid))return res.status(403).json({error:'Forbidden'});
  const b=req.body;
+ if(['createGroup','joinPublic','joinInvite','invite'].includes(b?.command?.type)){
+ try{
+ const cmd=b.command;
+ const result=cmd.type==='createGroup'?await createWeeklyGroup(db,user.uid,cmd):cmd.type==='joinPublic'?await joinPublicWeekly(db,b.groupId,user.uid):cmd.type==='joinInvite'?await requestWeeklyMembership(db,user.uid,cmd.code):await inviteWeekly(db,b.groupId,user.uid);
+ return res.status(200).json(result);
+ }catch{return res.status(400).json({error:'Request rejected'});}
+ }
  if(b?.command?.type==='directory'){
  try{return res.status(200).json(await publicWeeklyDirectory(db,{after:b.command.after??null,limit:b.command.limit??30}));}catch{return res.status(400).json({error:'Request rejected'});}
  }
