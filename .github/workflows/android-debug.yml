@@ -28,10 +28,13 @@ jobs:
           fi
       - run: flutter pub get
       - run: flutter build apk --debug
-      - name: Debug signing report
+      - name: Read actual APK signing certificate
         run: |
-          cd android
-          ./gradlew signingReport
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APKSIGNER=$(find "$SDK/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-debug.apk | tee signing-report.txt
+          cat signing-report.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: zikirhalkasi-debug
