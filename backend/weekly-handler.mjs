@@ -1,3 +1,4 @@
+import {publicWeeklyDirectory} from './weekly-directory.mjs';
 import {weeklyAdminView} from './weekly-admin-view.mjs';
 import {weeklyMemberView} from './weekly-member-view.mjs';
 import {weeklyStore} from './weekly-firestore-store.mjs';
@@ -13,6 +14,9 @@ export function weeklyHandler({db,auth,eligible,enabled=false}){
  try{user=await auth.verifyIdToken(token[1],true);}catch{return res.status(401).json({error:'Unauthorized'});}
  if(!user.email_verified||typeof eligible!=='function'||!await eligible(user.uid))return res.status(403).json({error:'Forbidden'});
  const b=req.body;
+ if(b?.command?.type==='directory'){
+ try{return res.status(200).json(await publicWeeklyDirectory(db,{after:b.command.after??null,limit:b.command.limit??30}));}catch{return res.status(400).json({error:'Request rejected'});}
+ }
  if(['read','adminRead'].includes(b?.command?.type)){
  try{
  if(typeof b.groupId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(b.groupId))throw Error('Invalid group');
