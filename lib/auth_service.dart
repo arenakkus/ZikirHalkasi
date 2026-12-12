@@ -1,3 +1,4 @@
+import 'weekly_device_service.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -66,6 +67,9 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    if (WeeklyDeviceService.enabled) {
+      await WeeklyDeviceService().change(false);
+    }
     await _auth.signOut();
     await _google.signOut();
   }
