@@ -46,5 +46,5 @@ class _WeeklyMemberPanelState extends State<WeeklyMemberPanel>{
  ],
  if(w.zikrAvailable>0)OutlinedButton(onPressed:canClaim&&w.onClaimZikr!=null?()=>amountDialog(w.zikrAvailable,w.onClaimZikr!):null,child:const Text('Zikir görevi al')),
  const Text('Dua ayrıntıları paylaşılmaz; yalnızca niyet başlıkları gösterilir.'),
- ]);}
+ ]));}
 }
