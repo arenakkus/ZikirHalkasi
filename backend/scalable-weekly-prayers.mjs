@@ -20,6 +20,7 @@ export async function recordScalablePrayer(db,{groupId,actor,intentionId},now=Da
  amount=weeklyPrayerAmount(slot,now>=w.data().endsAt);
  }
  if(!amount)throw Error('Prayer not ready');
+ tx.update(group,{closingCountersVerified:false});
  tx.update(intention,{prayerRecorded:true,prayerAmount:amount,prayerRecordedAt:now,prayerRecordedBy:actor});
  return {recorded:true,amount};
  });
