@@ -11,7 +11,7 @@ export async function joinScalablePublic(db,groupId,uid,now=Date.now()){
  const order=g.data().nextOrder;
  if(!Number.isSafeInteger(order)||order<1||order>=Number.MAX_SAFE_INTEGER)throw Error('Invalid order');
  tx.create(member,{uid,order,joinedAt:now,active:true});
- tx.create(group.collection('intentions').doc(String(order)),{uid,order,prayerRecorded:false});
+ tx.create(group.collection('intentions').doc(String(order)),{uid,order,target:g.data().target,total:0,completedCount:0,prayerRecorded:false});
  tx.update(group,{nextOrder:order+1,memberCount:g.data().memberCount+1});
  return {joined:true};
  });
