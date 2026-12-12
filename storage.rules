@@ -1,0 +1,10 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // No direct client media access until trusted validation, quotas,
+    // moderation and authorized delivery are implemented and tested.
+    match /{object=**} {
+      allow read, write: if false;
+    }
+  }
+}
