@@ -15,3 +15,33 @@ export async function scalableMyTasks(db,uid,after=null){
  const p=await page(db.collection('weeklyPersonalTasksV2').doc(uid).collection('tasks'),after);
  return {tasks:p.docs.map(d=>{const t=d.data();return {groupId:t.groupId,taskId:t.taskId,kind:t.kind,deadline:t.deadline,done:t.done,target:t.target};}),next:p.next};
 }
+
+export async function scalableMyGroups(db,uid,after=null){
+ if(!valid(uid))throw Error('Forbidden');
+ if(after!==null&&!valid(after))throw Error('Invalid cursor');
+ let q=db.collectionGroup('members').where('uid','==',uid).where('active','==',true).orderBy('__name__');
+ if(after!==null)q=q.startAfter(db.collection('weeklyGroupsV2').doc(after).collection('members').doc(uid));
+ const p=await q.limit(30).get();
+ const groups=[];
+ for(const m of p.docs){
+ const ref=m.ref.parent.parent;
+ if(ref.parent.id!=='weeklyGroupsV2')continue;
+ const g=await ref.get();
+ if(g.exists&&g.data().schemaVersion===2){const s=g.data();groups.push({id:g.id,name:s.name,kind:s.kind,private:s.private,owner:s.owner===uid});}
+ }
+ return {groups,next:p.size===30?p.docs[29].ref.parent.parent.id:null};
+}
+export async function scalableGroupView(db,groupId,uid,admin=false){
+ if(!valid(groupId)||!valid(uid))throw Error('Forbidden');
+ const ref=db.collection('weeklyGroupsV2').doc(groupId);
+ return db.runTransaction(async tx=>{
+ const g=await tx.get(ref),m=await tx.get(ref.collection('members').doc(uid));
+ if(!g.exists||g.data().schemaVersion!==2||!m.exists||m.data().active!==true||(admin&&g.data().owner!==uid))throw Error('Forbidden');
+ const s=g.data(),week=ref.collection('weeks').doc(s.currentWeekId);
+ const w=await tx.get(week),p=await tx.get(week.collection('participants').doc(uid));
+ if(!w.exists)throw Error('Unavailable');
+ const result={name:s.name,kind:s.kind,target:s.target,weekId:s.currentWeekId,deadline:w.data().endsAt,response:p.exists?p.data().response:'pending',owner:s.owner===uid};
+ if(admin){result.memberCount=s.memberCount;result.closingVerified=s.closingCountersVerified===true&&s.closingVerifiedWeekId===s.currentWeekId;}
+ return result;
+ });
+}
