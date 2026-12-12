@@ -20,6 +20,7 @@ class WeeklyApi {
     if (v2Enabled) {
       const supported = {'myGroups', 'directory', 'myTasks', 'read', 'adminRead',
         'createGroup', 'joinPublic', 'joinInvite', 'invite',
+        'managementMembers', 'leaveGroup', 'transferOwner', 'respondOwnerOffer',
         'respond', 'claimCuz', 'completeCuz', 'claimZikr', 'completeZikr', 'prayer'};
       if (!supported.contains(command['type'])) {
         throw StateError('V2 işlem bağlantısı henüz hazır değil.');
