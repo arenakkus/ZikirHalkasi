@@ -136,7 +136,7 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
  @override void dispose(){email.dispose();password.dispose();super.dispose();}
  Future<void> perform(String action) async {
    if(!enabled||busy)return;
-   if(action!='google' && !email.text.trim().contains('@')){
+   if(['register','login','reset'].contains(action) && !email.text.trim().contains('@')){
      setState(()=>message='Geçerli bir e-posta adresi girin.');return;
    }
    if(action=='register' && password.text.length<8){
@@ -148,6 +148,9 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
      if(action=='register'){await service.register(email.text,password.text);result='Doğrulama e-postası gönderildi.';}
      else if(action=='login'){final user=await service.signIn(email.text,password.text);result=user.user?.emailVerified==true?'Giriş başarılı.':'E-posta adresinizi doğrulayın.';}
      else if(action=='reset'){await service.resetPassword(email.text);result='Uygun hesap varsa sıfırlama e-postası gönderilir.';}
+     else if(action=='verify'){result=await service.refreshVerification()?'E-posta doğrulandı.':'Henüz doğrulanmadı.';}
+     else if(action=='resend'){await service.resendVerification();result='Doğrulama e-postası yeniden gönderildi.';}
+     else if(action=='logout'){await service.signOut();password.clear();result='Oturum kapatıldı.';}
      else {final user=await service.signInWithGoogle();result=user==null?'Giriş iptal edildi.':'Google oturumu açıldı.';}
      if(mounted)setState(()=>message=result);
    } catch (_) {if(mounted)setState(()=>message='İşlem tamamlanamadı. Bilgilerinizi kontrol edip tekrar deneyin.');}
@@ -166,6 +169,19 @@ class _EmailAccountPageState extends State<EmailAccountPage> {
  OutlinedButton(onPressed:enabled&&!busy?()=>perform('register'):null,child:const Text('Hesap oluştur')),
  TextButton(onPressed:enabled&&!busy?()=>perform('reset'):null,child:const Text('Şifremi unuttum')),
  OutlinedButton(onPressed:enabled&&!busy?()=>perform('google'):null,child:const Text('Google ile giriş')),
+ if(enabled) StreamBuilder(stream:service.changes,builder:(context,snapshot){
+ final user=service.currentUser;
+ if(user==null)return const SizedBox.shrink();
+ return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ const Divider(),
+ Text(user.emailVerified?'Oturum açık • doğrulanmış hesap':'E-posta doğrulaması bekleniyor'),
+ if(!user.emailVerified)...[
+ OutlinedButton(onPressed:busy?null:()=>perform('verify'),child:const Text('Doğrulamayı kontrol et')),
+ TextButton(onPressed:busy?null:()=>perform('resend'),child:const Text('Doğrulama e-postasını yeniden gönder')),
+ ],
+ OutlinedButton(onPressed:busy?null:()=>perform('logout'),child:const Text('Oturumu kapat')),
+ ]);
+ }),
  if(busy)const LinearProgressIndicator(),
  if(message.isNotEmpty)Text(message),
  ])));
