@@ -39,6 +39,7 @@ class _WeeklyAdminPageState extends State<WeeklyAdminPage>{
  return WeeklyAdminPanel(accepted:d['accepted'] as int,pending:d['pending'] as int,declined:d['declined'] as int,
  hatims:rows.map<({String name,String title,int completed,bool prayerRecorded})>((h)=>(name:h['name'] as String,title:h['title'] as String,completed:h['completed'] as int,prayerRecorded:h['prayerRecorded'] as bool)).toList(),
  zikrDone:d['zikrDone'] as int,zikrTarget:d['zikrTarget'] as int,outstanding:d['outstanding'] as int,requests:0,cycleFinished:d['cycleFinished'] as bool,
+ onZikrPrayer:busy||d['zikrId']==null||d['zikrDone']==0?null:()=>run(()=>actions.zikrPrayer(d['zikrId'] as String)),
  onPrayer:busy?null:(i)=>run(()=>actions.prayer(rows[i]['id'] as String)));
  });
 }
