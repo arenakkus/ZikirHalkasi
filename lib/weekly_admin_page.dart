@@ -35,6 +35,14 @@ class _WeeklyAdminPageState extends State<WeeklyAdminPage>{
  if(s.hasError)return Scaffold(appBar:AppBar(title:const Text('Grup yönetimi')),body:Center(child:OutlinedButton(onPressed:()=>run(refresh),child:const Text('Tekrar dene'))));
  if(!s.hasData)return const Scaffold(body:Center(child:CircularProgressIndicator()));
  final d=s.data!;
+ if(WeeklyApi.v2Enabled){
+ return Scaffold(appBar:AppBar(title:Text(d['name'] as String)),body:ListView(padding:const EdgeInsets.all(16),children:[
+ Text('Üye sayısı: ${d['memberCount']}'),
+ Text(d['closingVerified']==true?'Kapanış doğrulandı':'Kapanış doğrulanmadı'),
+ const Text('Dua ve görev ayrıntıları henüz bağlanmadı.'),
+ OutlinedButton(onPressed:()=>run(refresh),child:const Text('Yenile'))
+ ]));
+ }
  final rows=d['hatims'] as List;
  return WeeklyAdminPanel(accepted:d['accepted'] as int,pending:d['pending'] as int,declined:d['declined'] as int,
  hatims:rows.map<({String name,String title,int completed,bool prayerRecorded})>((h)=>(name:h['name'] as String,title:h['title'] as String,completed:h['completed'] as int,prayerRecorded:h['prayerRecorded'] as bool)).toList(),
