@@ -1,0 +1,42 @@
+import 'dart:convert';
+import 'dart:math';
+import 'weekly_api.dart';
+
+class WeeklyActions {
+  WeeklyActions(this.groupId, this.refresh);
+  final String groupId;
+  final Future<void> Function() refresh;
+  final _api = WeeklyApi();
+  final _pending = <String, String>{};
+  String _id() {
+    final random = Random.secure();
+    return List.generate(24, (_) => random.nextInt(256)
+        .toRadixString(16).padLeft(2, '0')).join();
+  }
+  Future<void> _send(Map<String, dynamic> command) async {
+    final key = jsonEncode(command);
+    final id = _pending.putIfAbsent(key, _id);
+    await _api.submit(groupId, id, command);
+    _pending.remove(key);
+    await refresh();
+  }
+  Future<void> respond(bool accept) =>
+      _send({'type': 'respond', 'accept': accept});
+  Future<void> claimCuz(String hatimId, int cuz) =>
+      _send({'type': 'claim', 'task': {
+        'id': 'cuz_${hatimId}_$cuz', 'kind': 'hatim',
+        'hatimId': hatimId, 'cuz': cuz, 'amount': 1}});
+  Future<void> claimZikr(int amount) async {
+    final key = 'claimZikr:$amount';
+    final id = _pending.putIfAbsent(key, _id);
+    await _send({'type': 'claim', 'task': {
+      'id': id, 'kind': 'zikr', 'amount': amount}});
+    _pending.remove(key);
+  }
+  Future<void> complete(String id, int amount) =>
+      _send({'type': 'complete', 'id': id, 'amount': amount});
+  Future<void> prayer(String id) =>
+      _send({'type': 'prayer', 'id': id});
+  Future<void> zikrPrayer(String id) =>
+      _send({'type': 'zikrPrayer', 'id': id});
+}
