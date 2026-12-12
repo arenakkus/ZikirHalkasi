@@ -29,6 +29,16 @@ class _WeeklyMemberPageState extends State<WeeklyMemberPage>{
  try{await action();}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('İşlem tamamlanamadı.')));}
  finally{if(mounted)setState(()=>busy=false);}
  }
+ Future<void> enterZikr(String weekId) async {
+ final controller=TextEditingController();
+ final amount=await showDialog<int>(context:context,builder:(ctx)=>AlertDialog(
+ title:const Text('Zikir görevi al'),
+ content:TextField(controller:controller,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Zikir adedi')),
+ actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Vazgeç')),
+ TextButton(onPressed:(){final n=int.tryParse(controller.text);if(n!=null&&n>0&&n<=1000000)Navigator.pop(ctx,n);},child:const Text('Görevi al'))]));
+ controller.dispose();
+ if(amount!=null&&mounted)await perform(()=>actions.claimZikrV2(weekId,amount));
+ }
  @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(
  future:data,builder:(context,s){
  if(s.hasError)return Scaffold(appBar:AppBar(title:const Text('Haftalık görevler')),body:Center(child:OutlinedButton(onPressed:(){refresh().catchError((Object _){});},child:const Text('Tekrar dene'))));
@@ -43,6 +53,7 @@ class _WeeklyMemberPageState extends State<WeeklyMemberPage>{
  for(final accept in [true,false]) OutlinedButton(onPressed:() async {
  try{await actions.respondV2(weekId,accept);}catch(_){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content:Text('İşlem tamamlanamadı.')));}
  },child:Text(accept?'Katılıyorum':'Katılmıyorum')),
+ if(d['kind']=='zikr') OutlinedButton(onPressed:busy||d['response']!='accepted'?null:()=>enterZikr(weekId),child:const Text('Zikir görevi al')),
  for(final slot in (d['intentions'] as List)) ...[
  const Divider(),
  Text('Niyet ${slot['order']}'),
