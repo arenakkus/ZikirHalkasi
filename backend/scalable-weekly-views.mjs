@@ -8,7 +8,7 @@ async function page(query,after){
 }
 export async function scalableDirectory(db,after=null){
  const p=await page(db.collection('weeklyGroupsV2').where('private','==',false),after);
- return {groups:p.docs.map(d=>{const g=d.data();return {id:d.id,name:g.name,kind:g.kind,target:g.target,memberCount:g.memberCount};}),next:p.next};
+ return {groups:p.docs.filter(d=>d.data().lifecycle!=='archived').map(d=>{const g=d.data();return {id:d.id,name:g.name,kind:g.kind,target:g.target,memberCount:g.memberCount};}),next:p.next};
 }
 export async function scalableMyTasks(db,uid,after=null){
  if(!valid(uid))throw Error('Forbidden');
@@ -27,7 +27,7 @@ export async function scalableMyGroups(db,uid,after=null){
  const ref=m.ref.parent.parent;
  if(ref.parent.id!=='weeklyGroupsV2')continue;
  const g=await ref.get();
- if(g.exists&&g.data().schemaVersion===2){const s=g.data();groups.push({id:g.id,name:s.name,kind:s.kind,private:s.private,owner:s.owner===uid,ownerOffer:s.ownerOffer?.to===uid&&s.ownerOffer.from===s.owner&&s.ownerOffer.expiresAt>Date.now()});}
+ if(g.exists&&g.data().lifecycle!=='archived'&&g.data().schemaVersion===2){const s=g.data();groups.push({id:g.id,name:s.name,kind:s.kind,private:s.private,owner:s.owner===uid,ownerOffer:s.ownerOffer?.to===uid&&s.ownerOffer.from===s.owner&&s.ownerOffer.expiresAt>Date.now()});}
  }
  return {groups,next:p.size===30?p.docs[29].ref.parent.parent.id:null};
 }
@@ -36,7 +36,7 @@ export async function scalableGroupView(db,groupId,uid,admin=false){
  const ref=db.collection('weeklyGroupsV2').doc(groupId);
  return db.runTransaction(async tx=>{
  const g=await tx.get(ref),m=await tx.get(ref.collection('members').doc(uid));
- if(!g.exists||g.data().schemaVersion!==2||!m.exists||m.data().active!==true||(admin&&g.data().owner!==uid))throw Error('Forbidden');
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().schemaVersion!==2||!m.exists||m.data().active!==true||(admin&&g.data().owner!==uid))throw Error('Forbidden');
  const s=g.data(),week=ref.collection('weeks').doc(s.currentWeekId);
  const w=await tx.get(week),p=await tx.get(week.collection('participants').doc(uid));
  if(!w.exists)throw Error('Unavailable');
