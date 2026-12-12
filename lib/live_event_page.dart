@@ -42,5 +42,5 @@ class _LiveEventPageState extends State<LiveEventPage>{
  ],
  OutlinedButton(onPressed:busy||!EventProgressService.enabled?null:()=>refresh(),child:const Text('Yeniden eşitle')),
  const Text('Üyeler yalnızca niyet başlığını görür; dua ayrıntıları paylaşılmaz.'),
- ]);}
+ ]));}
 }
