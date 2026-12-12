@@ -31,6 +31,7 @@ export async function completeScalableCuz(db,{groupId,uid,intentionId,cuz}){
  const count=i.data().completedCount??0;
  if(!Number.isInteger(count)||count<0||count>=30)throw Error('Invalid count');
  writePersonalTask(tx,db,{uid,groupId,kind:'hatim',taskId:intentionId+'_'+cuz,deadline:t.data().deadline,done:1,target:1});
+ tx.update(intention.parent.parent,{closingCountersVerified:false});
  tx.update(task,{done:true});
  tx.update(intention,{completedCount:count+1});
  return {completed:true};
