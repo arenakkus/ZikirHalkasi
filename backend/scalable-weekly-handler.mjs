@@ -1,7 +1,7 @@
 import {leaveV2,offerV2,respondOfferV2} from './scalable-weekly-management.mjs';
 import {scalableDirectory,scalableMyTasks,scalableMyGroups,scalableGroupView} from './scalable-weekly-views.mjs';
 import {createScalableGroup} from './scalable-weekly-create.mjs';
-import {joinScalablePublic} from './scalable-weekly-members.mjs';
+import {joinScalablePublic,listScalableMembers} from './scalable-weekly-members.mjs';
 import {inviteScalableMember,redeemScalableInvite} from './scalable-weekly-invitations.mjs';
 import {respondScalableWeek} from './scalable-weekly-participation.mjs';
 import {claimScalableCuz,completeScalableCuz} from './scalable-weekly-tasks.mjs';
@@ -22,6 +22,10 @@ export function scalableWeeklyHandler({db,auth,eligible,enabled=false}){
  const uid=user.uid;
  let result;
  switch(c.type){
+ case 'managementMembers':{
+ const p=await listScalableMembers(db,groupId,uid,c.offset??0,30);
+ result={members:p.members.filter(m=>m.active).map(m=>({id:m.uid,label:'Üye '+m.order,owner:m.uid===uid})),next:p.next};break;
+ }
  case 'leaveGroup':result=await leaveV2(db,groupId,uid);break;
  case 'transferOwner':result=await offerV2(db,groupId,uid,c.nextOwner);break;
  case 'respondOwnerOffer':result=await respondOfferV2(db,groupId,uid,c.accept);break;
