@@ -28,7 +28,7 @@ export async function redeemScalableInvite(db,uid,code,now=Date.now()){
  if(!Number.isSafeInteger(order)||order<1||order>=Number.MAX_SAFE_INTEGER)throw Error('Invalid order');
  tx.create(member,{uid,order,joinedAt:now,active:true});
  tx.create(group.collection('intentions').doc(String(order)),{uid,order,target:s.target,total:0,completedCount:0,prayerRecorded:false});
- tx.update(group,{nextOrder:order+1,memberCount:s.memberCount+1});
+ tx.update(group,{closingCountersVerified:false,nextOrder:order+1,memberCount:s.memberCount+1});
  tx.delete(ref);
  return {joined:true,groupId:v.groupId};
  });
