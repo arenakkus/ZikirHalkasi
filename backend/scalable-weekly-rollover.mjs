@@ -10,7 +10,7 @@ export async function rolloverScalableWeek(db,groupId,{enabled=false,now=Date.no
  if(!w.exists)throw Error('Missing week');
  if(now<w.data().endsAt)return {status:'active'};
  // Counters must be maintained by every task, allocation and prayer transaction before activation.
- if(s.closingCountersVerified!==true)return {status:'awaitingVerifiedCounters'};
+ if(s.closingCountersVerified!==true||s.closingVerifiedWeekId!==s.currentWeekId)return {status:'awaitingVerifiedCounters'};
  const plan=planScalableRenewal({week:w.data(),openIntentions:s.openIntentions,readyPrayers:s.readyPrayers,pendingAllocations:s.pendingAllocations},now);
  if(plan.status!=='renew')return plan;
  const nextId=String(plan.week.startsAt);
@@ -19,7 +19,7 @@ export async function rolloverScalableWeek(db,groupId,{enabled=false,now=Date.no
  if(existing.exists)throw Error('Week conflict');
  tx.create(nextRef,plan.week);
  tx.update(weekRef,{closed:true,closedAt:now});
- tx.update(group,{currentWeekId:nextId});
+ tx.update(group,{currentWeekId:nextId,closingCountersVerified:false,closingVerifiedWeekId:null});
  return {status:'renewed',weekId:nextId};
  });
 }
