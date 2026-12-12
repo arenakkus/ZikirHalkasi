@@ -1,3 +1,5 @@
+import 'weekly_api.dart';
+import 'weekly_directory_page.dart';
 import 'rotating_event_preview.dart';
 import 'weekly_group_preview.dart';
 import 'reminder_settings_page.dart';
@@ -233,6 +235,7 @@ class AdminMediaEntry extends StatelessWidget {
 }
 ).hasMatch(code.trim());await showDialog<void>(context:nav.currentContext!,builder:(c)=>AlertDialog(title:const Text('Gizli halkaya katıl'),content:Text(valid?'Davet kodu biçimi geçerli. Sunucu bağlantısı henüz etkin değil; üyelik oluşturulmadı.':'Davet kodu geçersiz biçimde.'),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Tamam'))]));}
  Widget discoverGroups()=>panel('Halkaları keşfet',Column(children:[
+ if(WeeklyApi.enabled)action('Sunucudaki halkalar',()=>nav.currentState!.push(MaterialPageRoute(builder:(_)=>const WeeklyDirectoryPage()))),
  action('Davet koduyla katıl',enterWeeklyInvite),
  const Text('Yerel önizleme: yalnızca bu cihazda oluşturulan açık halkalar gösterilir.'),
  TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Halka ara'),onChanged:(v)=>setState(()=>groupSearch=v)),
