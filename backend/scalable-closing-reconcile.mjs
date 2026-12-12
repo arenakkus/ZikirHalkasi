@@ -4,7 +4,7 @@ export async function reconcileScalableClosing(db,groupId,{enabled=false,now=Dat
  const group=db.collection('weeklyGroupsV2').doc(groupId);
  return db.runTransaction(async tx=>{
  const g=await tx.get(group);
- if(!g.exists||g.data().schemaVersion!==2)throw Error('Unavailable');
+ if(!g.exists||g.data().lifecycle==='archived'||g.data().schemaVersion!==2)throw Error('Unavailable');
  const s=g.data();
  const w=await tx.get(group.collection('weeks').doc(s.currentWeekId));
  if(!w.exists)throw Error('Missing week');
