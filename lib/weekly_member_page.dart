@@ -27,6 +27,18 @@ class _WeeklyMemberPageState extends State<WeeklyMemberPage>{
  if(s.hasError)return Scaffold(appBar:AppBar(title:const Text('Haftalık görevler')),body:Center(child:OutlinedButton(onPressed:(){refresh().catchError((Object _){});},child:const Text('Tekrar dene'))));
  if(!s.hasData)return const Scaffold(body:Center(child:CircularProgressIndicator()));
  final d=s.data!;
+ if(WeeklyApi.v2Enabled){
+ final weekId=d['weekId'] as String;
+ return Scaffold(appBar:AppBar(title:Text(d['name'] as String)),body:ListView(padding:const EdgeInsets.all(16),children:[
+ Text('Haftalık hedef: ${d['target']}'),
+ Text('Katılım: ${d['response']}'),
+ Text('Bitiş: ${DateTime.fromMillisecondsSinceEpoch(d['deadline'] as int).toLocal()}'),
+ for(final accept in [true,false]) OutlinedButton(onPressed:() async {
+ try{await actions.respondV2(weekId,accept);}catch(_){if(mounted)ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(content:Text('İşlem tamamlanamadı.')));}
+ },child:Text(accept?'Katılıyorum':'Katılmıyorum')),
+ const Text('Görev ayrıntıları henüz bağlanmadı.')
+ ]));
+ }
  return WeeklyMemberPanel(response:d['response'] as String,myTurn:d['myTurn'] as String,
  deadline:DateTime.fromMillisecondsSinceEpoch(d['deadline'] as int),
  zikrAvailable:d['zikrAvailable'] as int,
