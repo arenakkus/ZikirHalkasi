@@ -41,6 +41,20 @@ export async function scalableGroupView(db,groupId,uid,admin=false){
  const w=await tx.get(week),p=await tx.get(week.collection('participants').doc(uid));
  if(!w.exists)throw Error('Unavailable');
  const result={name:s.name,kind:s.kind,target:s.target,weekId:s.currentWeekId,deadline:w.data().endsAt,response:p.exists?p.data().response:'pending',owner:s.owner===uid};
+ const slots=await tx.get(ref.collection('intentions').where('prayerRecorded','==',false).orderBy('order').limit(5));
+ result.intentions=[];
+ for(const slot of slots.docs){
+ const v=slot.data();
+ const item={id:slot.id,order:v.order,target:v.target,total:v.total,completedCount:v.completedCount};
+ if(s.kind==='hatim'){
+ const tasks=await tx.get(slot.ref.collection('cuz').limit(30));
+ const claimed=new Set(tasks.docs.map(t=>t.data().cuz));
+ item.available=Array.from({length:30},(_,i)=>i+1).filter(n=>!claimed.has(n));
+ item.completed=tasks.docs.filter(t=>t.data().done===true).map(t=>t.data().cuz);
+ item.mine=tasks.docs.filter(t=>t.data().uid===uid&&t.data().done!==true).map(t=>t.data().cuz);
+ }
+ result.intentions.push(item);
+ }
  if(admin){result.memberCount=s.memberCount;result.closingVerified=s.closingCountersVerified===true&&s.closingVerifiedWeekId===s.currentWeekId;}
  return result;
  });
