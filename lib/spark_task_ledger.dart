@@ -20,7 +20,7 @@ class SparkTaskLedger {
   }
 
   Stream<QuerySnapshot<Map<String,dynamic>>> outstanding(String uid) =>
-      tasks(uid).where('done',isEqualTo:false).snapshots();
+      tasks(uid).where('done',isEqualTo:false).limit(100).snapshots();
 
   static bool isOverdue(Map<String,dynamic> task, DateTime now) {
     final deadline = task['deadline'];
