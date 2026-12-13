@@ -61,6 +61,25 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && getAfter(/databases/$(database)/documents/sparkGroups/$(gid)/members/$(request.auth.uid)).data.active == true
         && getAfter(/databases/$(database)/documents/sparkDirectory/$(gid)).data.name == request.resource.data.name;
+      function activeMember() {
+        return sparkEligible() && get(/databases/$(database)/documents/sparkGroups/$(gid)/members/$(request.auth.uid)).data.active == true;
+      }
+      match /weeks/{wid} {
+        allow get: if activeMember();
+        match /participants/{uid} {
+          allow get: if activeMember() && request.auth.uid == uid;
+          allow create, update: if activeMember() && request.auth.uid == uid
+            && request.resource.data.keys().hasOnly(['accepted'])
+            && request.resource.data.accepted == true
+            && get(/databases/$(database)/documents/sparkGroups/$(gid)).data.currentWeekId == wid
+            && get(/databases/$(database)/documents/sparkGroups/$(gid)/weeks/$(wid)).data.endsAt > request.time;
+        }
+      }
+      match /intentions/{iid} {
+        allow get: if activeMember();
+        // Task writes remain denied until the outstanding-task ledger and
+        // privacy-preserving occupancy representation are verified together.
+      }
       match /members/{uid} {
         allow get: if sparkEligible() && request.auth.uid == uid;
         allow create: if sparkEligible() && request.auth.uid == uid
