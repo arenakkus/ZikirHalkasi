@@ -1,3 +1,4 @@
+import 'spark_task_ledger.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -74,12 +75,16 @@ class SparkGroupStore {
       final p = await tx.get(week.collection('participants').doc(member));
       final i = await tx.get(intention);
       final t = await tx.get(task);
+      final ledger = SparkTaskLedger(db).task(member,id,intentionId,cuz);
+      final existing = await tx.get(ledger);
+      if (existing.exists || w.data()?['endsAt'] is! Timestamp) throw StateError('Görev kaydı geçersiz.');
       if (g.data()?['currentWeekId'] != weekId || m.data()?['active'] != true ||
           !w.exists || p.data()?['accepted'] != true ||
           i.data()?['open'] != true || t.exists) {
         throw StateError('Cüz alınamıyor.');
       }
       tx.set(task, {'uid':member,'cuz':cuz,'weekId':weekId,'done':false});
+      tx.set(ledger, {'groupId':id,'intentionId':intentionId,'cuz':cuz,'deadline':w.data()!['endsAt'],'done':false});
     });
   }
 
@@ -94,6 +99,9 @@ class SparkGroupStore {
     await db.runTransaction((tx) async {
       final i = await tx.get(intention);
       final t = await tx.get(task);
+      final ledger = SparkTaskLedger(db).task(member,id,intentionId,cuz);
+      final entry = await tx.get(ledger);
+      if (!entry.exists || entry.data()?['done'] != t.data()?['done']) throw StateError('Görev kaydı uyuşmuyor.');
       if (!t.exists || t.data()?['uid'] != member) {
         throw StateError('Bu cüz size ait değil.');
       }
@@ -105,6 +113,7 @@ class SparkGroupStore {
       }
       tx.update(task, {'done':true,'completedAt':FieldValue.serverTimestamp()});
       tx.update(intention, {'completedCount':completed+1});
+      tx.update(ledger, {'done':true});
     });
   }
 }
