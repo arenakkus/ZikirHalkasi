@@ -82,4 +82,29 @@ class SparkGroupStore {
       tx.set(task, {'uid':member,'cuz':cuz,'weekId':weekId,'done':false});
     });
   }
+
+  // Prototype: completion preserves the original assignment and week.
+  // Rules must verify the matching ledger and counter before enabling writes.
+  Future<void> completeCuz(String id, String intentionId, int cuz) async {
+    final member = uid;
+    if (cuz < 1 || cuz > 30) throw ArgumentError('Cüz numarası');
+    final group = groups.doc(id);
+    final intention = group.collection('intentions').doc(intentionId);
+    final task = intention.collection('cuz').doc(cuz.toString());
+    await db.runTransaction((tx) async {
+      final i = await tx.get(intention);
+      final t = await tx.get(task);
+      if (!t.exists || t.data()?['uid'] != member) {
+        throw StateError('Bu cüz size ait değil.');
+      }
+      if (t.data()?['done'] == true) return;
+      final completed = i.data()?['completedCount'];
+      if (i.data()?['open'] != true || completed is! int ||
+          completed < 0 || completed >= 30) {
+        throw StateError('Hatim durumu geçersiz.');
+      }
+      tx.update(task, {'done':true,'completedAt':FieldValue.serverTimestamp()});
+      tx.update(intention, {'completedCount':completed+1});
+    });
+  }
 }
