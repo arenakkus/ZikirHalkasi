@@ -42,4 +42,44 @@ class SparkGroupStore {
       if (!m.exists) tx.set(ref, {'active':true});
     });
   }
+
+  // Week and intention documents must be provisioned by a trusted process.
+  Future<void> acceptWeek(String id, String weekId) async {
+    final member = uid;
+    final group = groups.doc(id);
+    await db.runTransaction((tx) async {
+      final g = await tx.get(group);
+      final m = await tx.get(group.collection('members').doc(member));
+      final week = group.collection('weeks').doc(weekId);
+      final w = await tx.get(week);
+      if (!g.exists || g.data()?['currentWeekId'] != weekId ||
+          m.data()?['active'] != true || !w.exists) {
+        throw StateError('Aktif halka üyeliği gerekli.');
+      }
+      tx.set(week.collection('participants').doc(member), {'accepted':true});
+    });
+  }
+
+  Future<void> claimCuz(String id, String weekId, String intentionId, int cuz) async {
+    final member = uid;
+    if (cuz < 1 || cuz > 30) throw ArgumentError('Cüz numarası');
+    final group = groups.doc(id);
+    final week = group.collection('weeks').doc(weekId);
+    final intention = group.collection('intentions').doc(intentionId);
+    final task = intention.collection('cuz').doc(cuz.toString());
+    await db.runTransaction((tx) async {
+      final g = await tx.get(group);
+      final m = await tx.get(group.collection('members').doc(member));
+      final w = await tx.get(week);
+      final p = await tx.get(week.collection('participants').doc(member));
+      final i = await tx.get(intention);
+      final t = await tx.get(task);
+      if (g.data()?['currentWeekId'] != weekId || m.data()?['active'] != true ||
+          !w.exists || p.data()?['accepted'] != true ||
+          i.data()?['open'] != true || t.exists) {
+        throw StateError('Cüz alınamıyor.');
+      }
+      tx.set(task, {'uid':member,'cuz':cuz,'weekId':weekId,'done':false});
+    });
+  }
 }
